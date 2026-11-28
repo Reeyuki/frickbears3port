@@ -1,10 +1,10 @@
 var k;k||(k=typeof Module !== 'undefined' ? Module : {});k.Uj||(k.Uj=0);k.Uj++;
 k.ENVIRONMENT_IS_PTHREAD||k.$ww||function(a){function b(n,p,r,u){if("object"===typeof process&&"object"===typeof process.versions&&"string"===typeof process.versions.node)require("fs").readFile(n,function(q,z){q?u(q):r(z.buffer)});else{var v=new XMLHttpRequest;v.open("GET",n,!0);v.responseType="arraybuffer";v.onprogress=function(q){var z=p;q.total&&(z=q.total);if(q.loaded){v.xi?k.mj[n].loaded=q.loaded:(v.xi=!0,k.mj||(k.mj={}),k.mj[n]={loaded:q.loaded,total:z});var B=z=q=0,J;for(J in k.mj){var R=k.mj[J];
 q+=R.total;z+=R.loaded;B++}q=Math.ceil(q*k.Uj/B);k.setStatus&&k.setStatus(`Downloading data... (${z}/${q})`)}else!k.mj&&k.setStatus&&k.setStatus("Downloading data...")};v.onerror=function(){throw Error("NetworkError for: "+n);};v.onload=function(){if(200==v.status||304==v.status||206==v.status||0==v.status&&v.response)r(v.response);else throw Error(v.statusText+" : "+v.responseURL);};v.send(null)}}function c(n){console.error("package error:",n)}function d(){function n(v,q,z){this.start=v;this.end=
-q;this.audio=z}function p(v){if(!v)throw"Loading data file failed."+Error().stack;if(v.constructor.name!==ArrayBuffer.name)throw"bad input to processPackageData"+Error().stack;v=new Uint8Array(v);n.prototype.Di=v;v=a.files;for(var q=0;q<v.length;++q)n.prototype.xi[v[q].filename].onload();k.removeRunDependency("datafile_runner.data")}k.FS_createPath("/","assets",!0, !0);ModuleName().FS_createPath("/assets","texgroup_renders",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbjumpscare",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbending",!0, !0);ModuleName().FS_createPath("/assets","texgroup_deathscreen",!0, !0);ModuleName().FS_createPath("/assets","texgroup_conceptart",!0, !0);ModuleName().FS_createPath("/assets","texgroup_buildingtextures",!0, !0);ModuleName().FS_createPath("/assets","frickmods",!0, !0);n.prototype={xi:{},open:function(v,q){this.name=q;this.xi[q]=this;k.addRunDependency(`fp ${this.name}`)},send:function(){},onload:function(){this.finish(this.Di.subarray(this.start,
+q;this.audio=z}function p(v){if(!v)throw"Loading data file failed."+Error().stack;if(v.constructor.name!==ArrayBuffer.name)throw"bad input to processPackageData"+Error().stack;v=new Uint8Array(v);n.prototype.Di=v;v=a.files;for(var q=0;q<v.length;++q)n.prototype.xi[v[q].filename].onload();k.removeRunDependency("datafile_runner.data")}k.FS_createPath("/","assets",!0, !0);ModuleName().FS_createPath("/assets","texgroup_renders",!0, !0);ModuleName().FS_createPath("/assets","texgroup_conceptart",!0, !0);ModuleName().FS_createPath("/assets","frickmods",!0, !0);ModuleName().FS_createPath("/assets","texgroup_buildingtextures",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbending",!0, !0);ModuleName().FS_createPath("/assets","texgroup_deathscreen",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbjumpscare",!0, !0);n.prototype={xi:{},open:function(v,q){this.name=q;this.xi[q]=this;k.addRunDependency(`fp ${this.name}`)},send:function(){},onload:function(){this.finish(this.Di.subarray(this.start,
 this.end))},finish:function(v){k.FS_createDataFile(this.name,null,v,!0,!0,!0);k.removeRunDependency(`fp ${this.name}`);this.xi[this.name]=null}};for(var r=a.files,u=0;u<r.length;++u)(new n(r[u].start,r[u].end,r[u].audio||0)).open("GET",r[u].filename);k.addRunDependency("datafile_runner.data");k.Lk||(k.Lk={});k.Lk["runner.data"]={Ul:!1};h?(p(h),h=null):g=p}"object"===typeof window?window.encodeURIComponent(window.location.pathname.toString().substring(0,window.location.pathname.toString().lastIndexOf("/"))+
 "/"):"undefined"===typeof process&&"undefined"!==typeof location&&encodeURIComponent(location.pathname.toString().substring(0,location.pathname.toString().lastIndexOf("/"))+"/");"function"!==typeof k.locateFilePackage||k.locateFile||(k.locateFile=k.locateFilePackage,l("warning: you defined Module.locateFilePackage, that has been renamed to Module.locateFile (using your locateFilePackage for now)"));var e=k.locateFile?k.locateFile("runner.data",""):"runner.data",f=a.remote_package_size,g=null,h=k.getPreloadedPackage?
-k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/leveldata5.txt","start":0,"end":192308,"audio":0},{"filename":"/assets/leveldata4.txt","start":192308,"end":296957,"audio":0},{"filename":"/assets/leveldata3.txt","start":296957,"end":434533,"audio":0},{"filename":"/assets/leveldata2.txt","start":434533,"end":597638,"audio":0},{"filename":"/assets/leveldata1.txt","start":597638,"end":690254,"audio":0},{"filename":"/assets/trailer_recorder.js","start":690254,"end":693986,"audio":0},{"filename":"/assets/mod_fs.js","start":693986,"end":711895,"audio":0},{"filename":"/assets/options.ini","start":711895,"end":712015,"audio":0},{"filename":"/assets/frickmods/x.zip","start":712015,"end":2861403,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":2861403,"end":6792708,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6792708,"end":6997853,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":6997853,"end":10776561,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":10776561,"end":10935816,"audio":0}],"remote_package_size":10935816,"package_uuid":"1ab60e53-6b08-4911-a629-fdbbfac485bf"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
+k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":270533,"audio":0},{"filename":"/assets/leveldata2.txt","start":270533,"end":433638,"audio":0},{"filename":"/assets/leveldata5.txt","start":433638,"end":625946,"audio":0},{"filename":"/assets/leveldata1.txt","start":625946,"end":718562,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":718562,"end":4497270,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4497270,"end":6646658,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6646658,"end":6805913,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6805913,"end":7011058,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7011058,"end":10942363,"audio":0}],"remote_package_size":10942363,"package_uuid":"e580d99a-654d-47a5-9f8d-6a9b8fb89f01"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
 this.triggerAdPrefix=function(a,b,c,d,e){var f=m(80),g=f+16,h=f+32,n=f+48,p=f+64;ba(f+0,a,16);ba(g,b,16);ba(h,c,16);ba(n,d,16);ba(p,e,16);return f};this.ModuleName=function(){return k};this.triggerAdPostfix=function(a){ca(a)};this.triggerPaymentPrefix=function(a){var b=m(16);ba(b,a,16);return b};this.triggerPaymentPostfix=function(a){ca(a)};var ea=null,fa=[],ha=null,ia=null,ja=null,ka=null,la=null;function ma(){ea&&("visible"===document.visibilityState?ea.resume():ea.suspend())}var na=void 0,oa=void 0;
 this.gx_set_default_unhandled_exception_handler=function(a,b){na=a;oa=b;hasJSExceptionHandler=function(){return!0};doJSExceptionHandler=function(c){na(JSON.parse(c),oa)}};var pa=void 0;this.OGX_startDRMCheck=function(){pa&&k.dynCall("v",pa)};var qa=void 0,ra=void 0,sa=void 0,ta=void 0;this.GM_pause=function(){qa&&k.dynCall("v",qa)};this.GM_unpause=function(){ra&&k.dynCall("v",ra)};this.GM_tick=function(){sa&&k.dynCall("vd",sa,[performance.now()])};
 this.GM_is_multiplayer=function(){return ta?k.dynCall("i",ta):0};var ua=void 0,wa=void 0;this.GM_get_view_status=function(){var a=void 0;if(ua){var b=k.dynCall("i",ua);a=b?x(w,b):"";a=JSON.parse(a);ca(b)}return a};this.GM_set_view_status=function(a){if(wa){a=JSON.stringify(a);var b=aa(a)+1,c=m(b);t(a,w,c,b);console.log("GM_set_view_status="+wa+", stringOnWasmHeap="+c+", argsAsJSON="+a);k.dynCall("vi",wa,[c])}};var xa=[],ya=!1,za=!1;
@@ -727,6 +727,123 @@ function fb_file_import_content() { return __fbImp.content; }
 function mod_fs_url_param(name) {
     try { return new URLSearchParams(window.location.search).get(String(name)) || ""; } catch (x) { return ""; }
 }
+
+
+// ===== crash reporter (web) =====
+// fb_crash_report(text): sends the report to the developer's Discord webhook and shows a readable crash screen
+// with Copy / Report on GitHub / Reload. Also catches wasm-level aborts that never reach GML.
+// relay Worker (~/ports/frickbears-crash-worker); the Discord webhook itself stays a Cloudflare secret
+var __FB_CRASH_RELAY = "https://frickbears-crash.naotomori2031.workers.dev";
+var __fbCrash = { sent: {}, shown: false };
+
+function __fbCrashAllowSend(key) {
+    if (__fbCrash.sent[key]) return false;
+    __fbCrash.sent[key] = true;
+    // at most 5 reports per hour per browser, so a crash loop can't flood the channel
+    try {
+        var now = Date.now(), log = JSON.parse(localStorage.getItem("fb_crash_log") || "[]");
+        log = log.filter(function (t) { return now - t < 3600000; });
+        if (log.length >= 5) return false;
+        log.push(now);
+        localStorage.setItem("fb_crash_log", JSON.stringify(log));
+    } catch (x) {}
+    return true;
+}
+
+function __fbCrashSend(text, onDone) {
+    try {
+        if (text.indexOf("FRICKBEARS CRASH") !== 0) text = "FRICKBEARS CRASH\n" + text;
+        // text/plain is a "simple" request: no CORS preflight
+        fetch(__FB_CRASH_RELAY, { method: "POST", body: text.slice(0, 30000), headers: { "Content-Type": "text/plain" } })
+            .then(function (r) { onDone(r.ok); }, function () { onDone(false); });
+    } catch (x) { onDone(false); }
+}
+
+function __fbCrashScreen(text, sending) {
+    try {
+        var old = document.getElementById("fb-crash");
+        if (old) old.remove();
+        var d = document.createElement("div");
+        d.id = "fb-crash";
+        d.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(10,10,14,.94);color:#eee;" +
+            "font:15px/1.4 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box";
+        var box = document.createElement("div");
+        box.style.cssText = "max-width:820px;width:100%;max-height:100%;display:flex;flex-direction:column;gap:10px";
+        var h = document.createElement("div");
+        h.style.cssText = "font-size:22px;font-weight:700";
+        h.textContent = "The game crashed";
+        var st = document.createElement("div");
+        st.id = "fb-crash-status";
+        st.textContent = sending ? "Sending the error to the developer..." : "Copy the text below and post it in a GitHub issue.";
+        var pre = document.createElement("pre");
+        pre.style.cssText = "margin:0;padding:12px;background:#000;border:1px solid #444;border-radius:6px;overflow:auto;" +
+            "white-space:pre-wrap;word-break:break-word;font:13px/1.35 ui-monospace,Consolas,monospace;flex:1 1 auto;min-height:120px";
+        pre.textContent = text;
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+        function btn(label, fn) {
+            var b = document.createElement("button");
+            b.textContent = label;
+            b.style.cssText = "padding:8px 14px;font:600 14px system-ui,sans-serif;border:0;border-radius:6px;background:#3a6df0;color:#fff;cursor:pointer";
+            b.onclick = fn; row.appendChild(b); return b;
+        }
+        var cb = btn("Copy error", function () {
+            var done = function () { cb.textContent = "Copied!"; };
+            try { navigator.clipboard.writeText(text).then(done, function () { selectPre(); }); } catch (x) { selectPre(); }
+        });
+        function selectPre() { var r = document.createRange(); r.selectNodeContents(pre); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+        btn("Report on GitHub", function () {
+            var first = (text.split("\n")[0] || "Crash").slice(0, 90);
+            var body = "**What were you doing when it crashed?**\n\n\n**Crash report (filled in automatically):**\n```\n" + text.slice(0, 5000) + "\n```";
+            window.open("https://github.com/Reeyuki/frickbears3port/issues/new?title=" + encodeURIComponent("Crash: " + first) +
+                "&body=" + encodeURIComponent(body), "_blank", "noopener");
+        });
+        btn("Reload game", function () { location.reload(); });
+        box.appendChild(h); box.appendChild(st); box.appendChild(pre); box.appendChild(row);
+        d.appendChild(box);
+        document.body.appendChild(d);
+    } catch (x) {}
+}
+
+function fb_crash_report(text) {
+    text = String(text);
+    try { console.error("FB_CRASH\n" + text); } catch (x) {}
+    try { localStorage.setItem("fb_last_crash", text); } catch (x) {}
+    var key = text.split("\n").slice(0, 3).join("\n");
+    var send = __fbCrashAllowSend(key);
+    __fbCrashScreen(text, send);
+    if (send) __fbCrashSend(text, function (ok) {
+        var st = document.getElementById("fb-crash-status");
+        if (st) st.textContent = ok ? "The error was sent to the developer automatically. Thanks! You can also post it on GitHub with what you were doing."
+                                    : "Could not send the error automatically. Please copy it and post it in a GitHub issue.";
+    });
+    else {
+        var st = document.getElementById("fb-crash-status");
+        if (st) st.textContent = "This error was already reported. You can still copy it or post it on GitHub.";
+    }
+    return 1;
+}
+
+// extra details only JS knows, appended to the GML report
+function fb_crash_env() {
+    try {
+        return "browser: " + navigator.userAgent + "\npage: " + location.href.split("?")[0] +
+            "\nscreen: " + screen.width + "x" + screen.height + " dpr " + (window.devicePixelRatio || 1) +
+            "\nmemory: " + (navigator.deviceMemory || "?") + " GB, cores " + (navigator.hardwareConcurrency || "?");
+    } catch (x) { return ""; }
+}
+
+// wasm aborts / out-of-memory never reach the GML handler
+try {
+    var __fbWasmErr = function (msg, err) {
+        var s = String(msg || "") + (err && err.stack ? "\n" + err.stack : "");
+        var isWasm = (typeof WebAssembly !== "undefined" && err instanceof WebAssembly.RuntimeError) ||
+            /abort\(|Aborted|out of memory|unreachable|memory access out of bounds|RangeError: Maximum call stack/i.test(s);
+        if (isWasm) fb_crash_report("ENGINE CRASH (wasm)\n" + s.slice(0, 6000) + "\n\n" + fb_crash_env());
+    };
+    window.addEventListener("error", function (e) { __fbWasmErr(e.message, e.error); });
+    window.addEventListener("unhandledrejection", function (e) { var r = e.reason; __fbWasmErr(r && r.message ? r.message : r, r); });
+} catch (x) {}
 
 // Trailer recorder: captures the game canvas + game audio with MediaRecorder and downloads a .webm.
 // Audio is tapped by wrapping AudioNode.connect so anything routed to the speakers is also routed to a recorder stream.
