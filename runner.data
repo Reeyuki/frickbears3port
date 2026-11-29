@@ -604,8 +604,8 @@ function fb_crash_report(text) {
 }
 
 // last game state pushed from GML (room / night / mode / fps), so wasm-level crash reports say where they happened
-var __fbCtx = "";
-function fb_crash_context(s) { __fbCtx = String(s); return 1; }
+var __fbCrashState = "";
+function fb_crash_context(s) { __fbCrashState = String(s); return 1; }
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 function __fbDeploy() {
@@ -635,7 +635,7 @@ try {
         var s = String(msg || "") + (err && err.stack ? "\n" + err.stack : "");
         var isWasm = (typeof WebAssembly !== "undefined" && err instanceof WebAssembly.RuntimeError) ||
             /abort\(|Aborted|out of memory|unreachable|memory access out of bounds|RangeError: Maximum call stack/i.test(s);
-        if (isWasm) fb_crash_report("ENGINE CRASH (wasm)\n" + (__fbCtx ? "last game state: " + __fbCtx + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env());
+        if (isWasm) fb_crash_report("ENGINE CRASH (wasm)\n" + (__fbCrashState ? "last game state: " + __fbCrashState + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env());
     };
     window.addEventListener("error", function (e) { __fbWasmErr(e.message, e.error); });
     window.addEventListener("unhandledrejection", function (e) { var r = e.reason; __fbWasmErr(r && r.message ? r.message : r, r); });
