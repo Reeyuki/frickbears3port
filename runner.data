@@ -603,10 +603,27 @@ function fb_crash_report(text) {
     return 1;
 }
 
+// last game state pushed from GML (room / night / mode / fps), so wasm-level crash reports say where they happened
+var __fbCtx = "";
+function fb_crash_context(s) { __fbCtx = String(s); return 1; }
+
+// which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
+function __fbDeploy() {
+    try {
+        var urls = [].slice.call(document.scripts).map(function (x) { return x.src || ""; });
+        try { urls = urls.concat(performance.getEntriesByType("resource").map(function (e) { return e.name; })); } catch (x) {}
+        for (var i = 0; i < urls.length; i++) {
+            var m = /frickbears3port@([0-9a-f]{7,40})/i.exec(urls[i]);
+            if (m) return m[1].slice(0, 7);
+        }
+    } catch (x) {}
+    return "local";
+}
+
 // extra details only JS knows, appended to the GML report
 function fb_crash_env() {
     try {
-        return "browser: " + navigator.userAgent + "\npage: " + location.href.split("?")[0] +
+        return "browser: " + navigator.userAgent + " | build: " + __fbDeploy() + "\npage: " + location.href.split("?")[0] +
             "\nscreen: " + screen.width + "x" + screen.height + " dpr " + (window.devicePixelRatio || 1) +
             "\nmemory: " + (navigator.deviceMemory || "?") + " GB, cores " + (navigator.hardwareConcurrency || "?");
     } catch (x) { return ""; }
@@ -618,7 +635,7 @@ try {
         var s = String(msg || "") + (err && err.stack ? "\n" + err.stack : "");
         var isWasm = (typeof WebAssembly !== "undefined" && err instanceof WebAssembly.RuntimeError) ||
             /abort\(|Aborted|out of memory|unreachable|memory access out of bounds|RangeError: Maximum call stack/i.test(s);
-        if (isWasm) fb_crash_report("ENGINE CRASH (wasm)\n" + s.slice(0, 6000) + "\n\n" + fb_crash_env());
+        if (isWasm) fb_crash_report("ENGINE CRASH (wasm)\n" + (__fbCtx ? "last game state: " + __fbCtx + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env());
     };
     window.addEventListener("error", function (e) { __fbWasmErr(e.message, e.error); });
     window.addEventListener("unhandledrejection", function (e) { var r = e.reason; __fbWasmErr(r && r.message ? r.message : r, r); });
