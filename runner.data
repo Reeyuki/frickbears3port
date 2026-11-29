@@ -518,11 +518,11 @@ var __fbCrash = { sent: {}, shown: false };
 function __fbCrashAllowSend(key) {
     if (__fbCrash.sent[key]) return false;
     __fbCrash.sent[key] = true;
-    // at most 5 reports per hour per browser, so a crash loop can't flood the channel
+    // at most 60 reports per hour per browser, so a crash loop can't flood the channel
     try {
         var now = Date.now(), log = JSON.parse(localStorage.getItem("fb_crash_log") || "[]");
         log = log.filter(function (t) { return now - t < 3600000; });
-        if (log.length >= 5) return false;
+        if (log.length >= 60) return false;
         log.push(now);
         localStorage.setItem("fb_crash_log", JSON.stringify(log));
     } catch (x) {}
@@ -608,7 +608,10 @@ var __fbCrashState = "";
 function fb_crash_context(s) { __fbCrashState = String(s); return 1; }
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
+// stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
+var __FB_BUILD = "5dc89796";
 function __fbDeploy() {
+    if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
         var urls = [].slice.call(document.scripts).map(function (x) { return x.src || ""; });
         try { urls = urls.concat(performance.getEntriesByType("resource").map(function (e) { return e.name; })); } catch (x) {}
@@ -637,11 +640,11 @@ try {
             /abort\(|Aborted|out of memory|unreachable|memory access out of bounds|RangeError: Maximum call stack/i.test(s);
         if (!isWasm) {
             // any other uncaught JS error (TypeError etc.); skip browser noise
-            if (/ResizeObserver loop|^Script error\.?$|^\s*$/i.test(String(msg || ""))) return;
+            if (/ResizeObserver loop|^Script error\.?$|^\s*$|[Pp]ointer ?lock|requestPointerLock/i.test(String(msg || ""))) return;
             // silent: no crash screen, the game may well keep running
             var jt = "JS ERROR (non-fatal, no crash screen)\n" + (__fbCrashState ? "last game state: " + __fbCrashState + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env();
             try { console.error("FB_JS_ERROR\n" + jt); } catch (x) {}
-            if (__fbCrashAllowSend(jt.split("\n").slice(0, 3).join("\n"))) __fbCrashSend(jt, function () {});
+            if (__fbCrashAllowSend("JS " + String(msg).slice(0, 200))) __fbCrashSend(jt, function () {});
             return;
         }
         fb_crash_report("ENGINE CRASH (wasm)\n" + (__fbCrashState ? "last game state: " + __fbCrashState + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env());
