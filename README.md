@@ -34,12 +34,8 @@ Bugs players hit, with the issue number where there is one.
 
 ### Content
 - *4 Layers Down* update is in (asked for in #3, #4, #5, #7).
-- Twisted Wolf's disc has six possible positions, as the game's tip says (#19).
 
 ## Known problems
 - **Night clock runs slow below 60 fps** (#15): it is frame-based, as in the original. A time-based clock ran about twice as fast as the phone call, so it was reverted.
-- **Anti-aliasing blurs textures** (#6).
 - **Ignited Freddy ignores the flashlight**; some Toy Chica cupcake and Molten Freddy sound cues are off (#8, #2).
-- **Mod upload** can fall back to default sprites; Chromebooks cannot extract zips (#1).
-- **Rare engine error** `RuntimeError: table index is out of bounds`: it appears in the same second as another error and is not reproduced yet.
 - **Lag on 4 GB Chromebooks**: the web build runs around 30 to 50 fps on a decent PC.
