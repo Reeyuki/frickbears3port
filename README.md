@@ -5,29 +5,9 @@ Bug reports: <https://github.com/Reeyuki/frickbears3port/issues>.
 
 ## Automatic bug reporter
 
-When the game crashes, it sends the developer a report so the bug can be fixed without you having to explain it.
+If the game crashes, it sends the developer the error, the room and night you were on, and your browser and country, so it can be fixed. No personal data, saves or files are sent.
 
-**What you see:** a crash screen with the error text and three buttons: **Copy error**, **Report on GitHub** (opens an issue with the text filled in) and **Reload game**. If you open a GitHub issue, add what you were doing.
-
-**What is sent:**
-- The error message and where it happened (event and object, or the JS stack).
-- Game state: room, night, 4 Layers Down on or off, shuffle on or off, fps, time in the session, and the non-zero AI levels.
-- The build id (so we know which version you were on).
-- Browser and OS string, page address, screen size, memory in GB and CPU core count.
-- Your country, which the relay looks up from your connection.
-
-**What is not sent:** your name, save data, files, or anything you typed. The relay uses your IP address only to rate-limit reports and does not store it or forward it to Discord.
-
-**Which errors are reported:**
-- Game script errors (shows the crash screen).
-- Engine crashes in the web runtime (`ENGINE CRASH (wasm)`, shows the crash screen).
-- Other uncaught page errors, sent silently with no crash screen. Harmless browser noise such as pointer-lock and `ResizeObserver` messages is ignored.
-
-**Limits:** the same error is sent once per session, and one browser sends at most 60 reports per hour. The relay accepts at most 60 per 10 minutes per IP address.
-
-**Where reports go:** a small Cloudflare Worker forwards each report to a private Discord channel and keeps a copy for 30 days. The Discord link is stored only as a secret in the Worker, never in the game or this repo. A report that cannot be sent is not retried; copy the error from the crash screen and post it in an issue instead.
-
-The last crash is also saved in your browser (`fb_last_crash`), so you can copy it after a reload.
+On the crash screen you can **Copy error**, **Report on GitHub** with the text filled in, or **Reload game**. If the automatic send fails, please post the error in an issue.
 
 ## Fixed
 
