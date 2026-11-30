@@ -680,6 +680,19 @@
     <script type="text/javascript">
 		      (function () {
 		        const ASSET_BASE = "https://reeyuki.github.io/frickbears3port/";
+		        // Build choice: ?build=vm|yyc (page or parent URL), else the pick saved for this tab; otherwise the chooser is shown.
+		        // Test URLs with fb_at skip the chooser and use the VM build.
+		        const readBuild = function () {
+		          var w = [window, null]; try { w[1] = window.parent; } catch (e) {}
+		          for (var i = 0; i < 2; i++) {
+		            try { var sp = new URLSearchParams(w[i].location.search); var q = sp.get("build"); if (q) return q; if (sp.has("fb_at")) return "vm"; } catch (e) {}
+		          }
+		          try { return window.sessionStorage.getItem("fb_pick") || ""; } catch (e) { return ""; }
+		        };
+		        const PICK = readBuild();
+		        const BUILD = PICK === "yyc" ? "yyc" : "vm";
+		        window.__FB_CHOOSE__ = PICK !== "yyc" && PICK !== "vm";
+		        window.__FB_YYC__ = BUILD === "yyc";
 		        const SPLIT_SPEC = [["game.unx", 3], ["music.dat", 7], ["voicelines_ingame.dat", 7]];
 		        const SPLITS = Object.fromEntries(SPLIT_SPEC);
 		        const ALIASES = { "game.unc": "game.unx" };
@@ -711,7 +724,8 @@
 		          if (input && typeof input.url === "string") return urlInfo(input.url);
 		          return { rewrite: false, url: "" };
 		        };
-	        const toCdnUrl = function (path) { return ASSET_BASE + path; };
+	        const YYC_FILES = /^(frickbears\.(js|wasm|data)|audio-worklet\.js|game\.unx\d*)$/;
+	        const toCdnUrl = function (path) { return ASSET_BASE + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; };
 	        const concatArrayBuffers = function (buffers) {
 	          let total = 0;
 	          for (let i = 0; i < buffers.length; i++) total += buffers[i].byteLength;
@@ -1042,9 +1056,9 @@
 
       function manifestFiles()
       {
-        return [ "runner.data",
-"runner.js",
-"runner.wasm",
+        return [ window.__FB_YYC__ ? "frickbears.data" : "runner.data",
+window.__FB_YYC__ ? "frickbears.js" : "runner.js",
+window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 "audio-worklet.js",
 "game.unx",
 "music.dat",
@@ -1261,11 +1275,11 @@
 
       function manifestFilesMD5()
       {
-        return [ "fbd21da3112e06c73d553c9f382c00d3",
-"8a63a9bae1c85aa83f3140e38e7d655d",
-"16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "6afe806e034c61b91eb858be253a2e36" : "fbd21da3112e06c73d553c9f382c00d3",
+window.__FB_YYC__ ? "0949e89e94e74877f8d6b7c055ec2f88" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "d5a4b7553796217a4bcdc7b8587ff08e" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-"49c65c6d7f2298815ac3f80e15b17192",
+window.__FB_YYC__ ? "553e087aa6d7d1457a214f814cca269a" : "49c65c6d7f2298815ac3f80e15b17192",
 "42304bea0b48e82905ef34b9097222f1",
 "77416c55f0b0f440dba26fb3d0a2f6f2",
 "2bc5afbda8c38dda1edf4e002e8e6366",
@@ -2167,7 +2181,53 @@
         wallpaper_update_config(JSON.stringify(wallpaperConfig));
       }
     </script>
-    <script async type="text/javascript" src="https://reeyuki.github.io/frickbears3port/runner.js"></script>
+    <script>
+      (function () {
+        var BASE = "https://reeyuki.github.io/frickbears3port/";
+        function load() {
+          var s = document.createElement("script");
+          s.async = true;
+          s.src = BASE + (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js");
+          document.body.appendChild(s);
+          var chg = document.createElement("a");
+          chg.textContent = "Change version";
+          chg.style.cssText = "position:fixed;left:8px;bottom:6px;z-index:2147483646;font:12px sans-serif;color:#ccc;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:4px;cursor:pointer;opacity:.5";
+          chg.onmouseenter = function () { chg.style.opacity = "1"; };
+          chg.onmouseleave = function () { chg.style.opacity = ".5"; };
+          chg.onclick = function () { try { sessionStorage.removeItem("fb_pick"); } catch (e) {} try { var u = new URL(window.location.href); u.searchParams.delete("build"); window.location.href = u.href; } catch (e) { window.location.reload(); } };
+          document.body.appendChild(chg);
+        }
+        function pick(v) {
+          if (v === "classic") {
+            var url = BASE + "legacy/index.html";
+            try { window.top.location.href = url; } catch (e) { window.location.href = url; }
+            return;
+          }
+          try { sessionStorage.setItem("fb_pick", v); } catch (e) {}
+          try { var u = new URL(window.location.href); if (u.searchParams.has("build")) { u.searchParams.set("build", v); window.location.href = u.href; return; } } catch (e) {}
+          window.location.reload();
+        }
+        if (!window.__FB_CHOOSE__) { load(); return; }
+        var css = document.createElement("style");
+        css.textContent = "#fbPick{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(56% 56% at 50% 43%,#1c1726 0%,#060612 100%);color:#eee;font-family:Arial,sans-serif;padding:16px;box-sizing:border-box;overflow:auto}"
+          + "#fbPick h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.04em}#fbPick p.s{margin:0;color:#9a98a8;font-size:15px}"
+          + "#fbPick .row{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;max-width:1000px}"
+          + "#fbPick button{width:290px;min-height:150px;padding:18px 16px;border-radius:14px;border:2px solid #3a3550;background:#15121f;color:#eee;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;transition:transform .12s,border-color .12s,background .12s}"
+          + "#fbPick button:hover,#fbPick button:focus-visible{transform:translateY(-3px);border-color:#8f7bff;background:#1d1830;outline:none}"
+          + "#fbPick button b{font-size:20px}#fbPick button span{font-size:14px;color:#aaa8ba;line-height:1.35}"
+          + "#fbPick button i{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px}"
+          + "#fbPick .ok i{background:#1f5a3a;color:#bff0d3}#fbPick .exp i{background:#6a4a12;color:#ffe2a8}#fbPick .old i{background:#34344a;color:#c9c9e0}";
+        document.head.appendChild(css);
+        var d = document.createElement("div");
+        d.id = "fbPick";
+        d.innerHTML = '<h1>Frickbears 3</h1><p class="s">Choose which version to play</p><div class="row">'
+          + '<button class="ok" data-v="vm"><i>Recommended</i><b>Latest (stable)</b><span>Newest game with the 4 Layers Down update. Works on all devices.</span></button>'
+          + '<button class="exp" data-v="yyc"><i>Experimental</i><b>Latest (faster)</b><span>Same newest game on a faster engine build. Less stable: may crash or fail to load.</span></button>'
+          + '<button class="old" data-v="classic"><i>Old version</i><b>Classic</b><span>The game as it was before the 4 Layers Down update.</span></button></div>';
+        d.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button"); if (b) pick(b.getAttribute("data-v")); });
+        document.body.appendChild(d);
+      })();
+    </script>
 
     <!-- Custom BodyEnd code is injected here -->
     

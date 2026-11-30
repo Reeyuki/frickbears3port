@@ -39,3 +39,13 @@ Bugs players hit, with the issue number where there is one.
 - **Night clock runs slow below 60 fps** (#15): it is frame-based, as in the original. A time-based clock ran about twice as fast as the phone call, so it was reverted.
 - **Ignited Freddy ignores the flashlight**; some Toy Chica cupcake and Molten Freddy sound cues are off (#8, #2).
 - **Lag on 4 GB Chromebooks**: the web build runs around 30 to 50 fps on a decent PC.
+
+## Version chooser
+
+Opening the page shows three options:
+
+- **Latest (stable)**: the normal VM build with the 4 Layers Down update (recommended).
+- **Latest (faster)**: an experimental YYC build of the same game. It is meant to run faster but is less stable, and it may crash or fail to load. It lives in `/yyc/` and reuses the main build's music, voice lines, textures and mods.
+- **Classic**: the game as it was before the 4 Layers Down update, served from a pinned CDN commit (`/legacy/`).
+
+The choice is remembered for the tab; use "Change version" (bottom left) to pick again. `?build=vm` or `?build=yyc` skips the chooser.
