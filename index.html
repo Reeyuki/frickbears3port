@@ -2453,9 +2453,9 @@ document.getElementById("fbStart").addEventListener("click", function () {
 #fbTouch .strip{position:absolute;left:50%;bottom:calc(var(--g));transform:translateX(-50%);display:none;gap:7px;pointer-events:none;flex-wrap:wrap;justify-content:center;max-width:46vw}
 #fbTouch .strip.open{display:flex}
 #fbTouch .strip .b{position:static;width:calc(var(--u)*.62);height:calc(var(--u)*.62);border-radius:14px;font-size:calc(var(--u)*.26)}
-#fbTouchTgl{position:fixed;z-index:9001;left:50%;top:calc(env(safe-area-inset-top) + 5px);transform:translateX(-50%);padding:5px 13px;border-radius:999px;
-  font:600 12px/1 system-ui,-apple-system,sans-serif;color:#fff;background:rgba(18,18,26,.55);border:1px solid rgba(255,255,255,.3);letter-spacing:.5px;
-  opacity:.4;cursor:pointer;display:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#fbTouchTgl{position:fixed;z-index:9001;left:calc(env(safe-area-inset-left) + 4px);top:calc(env(safe-area-inset-top) + 4px);padding:3px 8px;border-radius:999px;
+  font:600 10px/1 system-ui,-apple-system,sans-serif;color:#fff;background:rgba(18,18,26,.55);border:1px solid rgba(255,255,255,.3);letter-spacing:.5px;
+  opacity:.28;cursor:pointer;display:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #fbTouchTgl:hover,#fbTouchTgl.on{opacity:.85}
 #fbTouchTgl.show{display:block}
 @media (max-height:360px){#fbTouch{--u:clamp(36px,min(9vw,13vh),56px)}}
