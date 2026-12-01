@@ -9,6 +9,17 @@ If the game crashes, it sends the developer the error, the room and night you we
 
 On the crash screen you can **Copy error**, **Report on GitHub** with the text filled in, or **Reload game**. If the automatic send fails, please post the error in an issue.
 
+## Mobile and touch support
+
+The game now has on-screen touch controls for phones, tablets and iPads.
+
+- **Automatic:** they turn on by themselves on touch devices (phones, Android tablets, iPadOS). Desktop browsers keep them off.
+- **Toggle:** tap the small "Touch controls: on/off" pill at the top centre to switch them. The choice is remembered.
+- **Buttons:** a W/A/S/D pad on the left (mask, doors, monitor in the office; walking in freeroam). On the right: OK/Space, TURN/Shift, Light/Z and Fan/X. Pause is top-right. The "..." button opens the camera hotkeys 1 to 8 and Q/E/R.
+- **Screen taps** still work as mouse clicks (monitor, cameras, minigames, menus). In freeroam, drag on the screen to look around.
+- The buttons use the default key bindings; if you remap keys on a touch device the buttons will not follow.
+- Best in landscape. On iPhone, add the page to the Home Screen for a fullscreen view.
+
 ## Fixed
 
 Bugs players hit, with the issue number where there is one.
@@ -19,6 +30,8 @@ Bugs players hit, with the issue number where there is one.
 - **Custom Night menu crash after a challenge**: a challenge reset the AI-level array to 200 entries instead of 201.
 - **Endless game-over crash** (`illegal array use`): the death counter is a number in Endless and Custom, and an array in numbered nights.
 - **Jumpscare counter crash** (`trying to index a variable which is not an array`) on a new run.
+- **Night clear / results / credits crash** (`trying to index a variable which is not an array`) after finishing a night on a new run.
+- **Mods menu crash** (`Variable Index [87] out of range [87]`) when a skin mod has an animatronic ID of 87 or higher.
 - **Endless upgrade shop crash** (`unable to convert string "Endless" to int64`): a night-number comparison ran on the text `"Endless"`.
 - **Mods menu crash** (`buffer_read ... requested -1`) with mods or offices installed: web mod files are now read through the mod file layer, so their names show.
 - **Michael-route freeze**: an unbounded loop in the moving and falling platforms.
@@ -31,6 +44,9 @@ Bugs players hit, with the issue number where there is one.
 
 ### Crash reporting (#18)
 - The automatic bug reporter above. The older crash issues (#9 to #14) had no error text; the reporter now covers that.
+
+### Performance
+- **Ultra Potato Mode** is more aggressive: wall surfaces are redrawn every 8th frame (one at a time) and textures use nearest filtering. Crash-report stats are sampled less often.
 
 ### Content
 - *4 Layers Down* update is in (asked for in #3, #4, #5, #7).
