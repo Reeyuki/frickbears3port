@@ -2364,7 +2364,14 @@ window.__FB_YYC__ ? "553e087aa6d7d1457a214f814cca269a" : "49c65c6d7f2298815ac3f8
             setTimeout(function () { var n = document.createElement("script"); n.async = true; n.onerror = s.onerror; n.src = src + "?r=" + tries; s = n; document.body.appendChild(n); }, 700 * tries);
           };
           s.src = src;
-          document.body.appendChild(s);
+          if (window.__FB_YYC__) {
+            // the YYC build does not embed the extension JS (mod_fs.js: crash reporter, mods, URL params); without it the
+            // first extension call killed the game on start, so load it first
+            var ext = document.createElement("script");
+            ext.src = BASE + "yyc/mod_fs.js";
+            ext.onload = ext.onerror = function () { document.body.appendChild(s); };
+            document.body.appendChild(ext);
+          } else document.body.appendChild(s);
           var chg = document.createElement("a");
           chg.textContent = "Change version";
           chg.style.cssText = "position:fixed;left:8px;bottom:6px;z-index:2147483646;font:12px sans-serif;color:#ccc;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:4px;cursor:pointer;opacity:.5";
