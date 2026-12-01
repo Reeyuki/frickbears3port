@@ -734,29 +734,175 @@
 	          for (let i = 0; i < buffers.length; i++) { out.set(new Uint8Array(buffers[i]), off); off += buffers[i].byteLength; }
 	          return out.buffer;
 	        };
-		        const fetchSplitArrayBuffer = async function (path, count) {
+		        // ---- robust big-file loader -------------------------------------------------------------------
+		        // Parts are streamed straight into ONE preallocated buffer per file (no per-part copies, no concat), each
+		        // part has a stall watchdog + retries, at most MAX_ACTIVE downloads run at once, progress and errors are
+		        // shown on screen, and a file's buffer is dropped from the cache as soon as the game has taken it
+		        // (the game copies it into its own memory; keeping our copy cost ~330 MB on 4 GB Chromebooks).
+		        const PART = 20971520, MAX_ACTIVE = 4, MAX_TRIES = 6, STALL_MS = 25000;
+		        const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+		        const dl = { got: 0, want: 0, retry: "", failed: "" };
+		        SPLIT_SPEC.forEach(function (x) { dl.want += x[1] * PART; });
+		        let dlEl = null, dlLast = 0, dlHide = null;
+		        const dlRender = function (force) {
+		          const now = Date.now();
+		          if (!force && now - dlLast < 250) return;
+		          dlLast = now;
+		          try {
+		            if (!dlEl) {
+		              dlEl = document.createElement("div");
+		              dlEl.id = "fbDl";
+		              dlEl.style.cssText = "position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:100000;font:13px/1.45 sans-serif;color:#ddd;background:rgba(0,0,0,.7);padding:6px 14px;border-radius:6px;max-width:92vw;text-align:center";
+		              (document.body || document.documentElement).appendChild(dlEl);
+		            }
+		            clearTimeout(dlHide);
+		            if (dl.failed) {
+		              dlEl.style.color = "#ff9a9a";
+		              dlEl.innerHTML = "";
+		              const t = document.createElement("div");
+		              t.textContent = "Download failed: " + dl.failed + ". Check your connection, then:";
+		              const btn = document.createElement("button");
+		              btn.textContent = "Retry";
+		              btn.style.cssText = "margin-top:6px;padding:4px 18px;font:14px sans-serif;cursor:pointer";
+		              btn.onclick = function () { window.location.reload(); };
+		              dlEl.appendChild(t); dlEl.appendChild(btn);
+		              return;
+		            }
+		            dlEl.style.color = dl.retry ? "#ffd27a" : "#ddd";
+		            dlEl.textContent = dl.retry ? dl.retry : "Downloading game files... " + Math.max(0, Math.round(dl.got / 1048576)) + " / " + Math.round(dl.want / 1048576) + " MB";
+		          } catch (e) {}
+		        };
+		        const dlDone = function () { try { if (dlEl && !dl.failed) { clearTimeout(dlHide); dlHide = setTimeout(function () { try { dlEl.remove(); dlEl = null; } catch (e) {} }, 1200); } } catch (e) {} };
+		        const dlFail = function (what) { dl.failed = String(what).slice(0, 160); dlRender(true); };
+		        window.__fbDlFail = dlFail;
+		        let active = 0;
+		        const waiters = [];
+		        const withSlot = async function (fn) {
+		          if (active >= MAX_ACTIVE) await new Promise(function (res) { waiters.push(res); }); else active++;
+		          try { return await fn(); } finally { const n = waiters.shift(); if (n) n(); else active--; }
+		        };
+		        const fetchPart = async function (url, expectLen, write) {
+		          for (let attempt = 0; ; attempt++) {
+		            const ctrl = new AbortController();
+		            let timer = null, got = 0;
+		            const arm = function () { clearTimeout(timer); timer = setTimeout(function () { ctrl.abort(); }, STALL_MS); };
+		            try {
+		              arm();
+		              const r = await nativeFetch(url, { signal: ctrl.signal, cache: attempt ? "reload" : "default" });
+		              if (!r.ok) throw new Error("HTTP " + r.status);
+		              if (r.body && r.body.getReader) {
+		                const rd = r.body.getReader();
+		                for (;;) {
+		                  const c = await rd.read();
+		                  if (c.done) break;
+		                  arm();
+		                  write(c.value, got);
+		                  got += c.value.length; dl.got += c.value.length; dlRender(false);
+		                }
+		              } else {
+		                const bytes = new Uint8Array(await r.arrayBuffer());
+		                write(bytes, 0); got = bytes.length; dl.got += got; dlRender(false);
+		              }
+		              clearTimeout(timer);
+		              if (expectLen != null && got !== expectLen) throw new Error("size " + got + " != " + expectLen);
+		              dl.retry = "";
+		              return got;
+		            } catch (e) {
+		              clearTimeout(timer);
+		              dl.got -= got;
+		              if (attempt >= MAX_TRIES - 1) { dlFail(url.replace(/^https?:\/\/[^\/]+\//, "") + " (" + (e && e.message || e) + ")"); throw e; }
+		              dl.retry = "Connection problem, retrying (" + (attempt + 1) + "/" + (MAX_TRIES - 1) + ")...";
+		              dlRender(true);
+		              try { console.warn("[loader] retry " + (attempt + 1) + " " + url + ": " + (e && e.message || e)); } catch (x) {}
+		              await sleep(Math.min(8000, 600 * Math.pow(2, attempt)));
+		            }
+		          }
+		        };
+		        const fetchSplitArrayBuffer = function (path, count) {
 		          const p = normalizePath(path);
 		          if (splitCache.has(p)) return splitCache.get(p);
-		          const parts = await Promise.all(Array.from({ length: count }, function (_, i) { return nativeFetch(toCdnUrl(p + pad2(i))).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }); }));
-		          const ab = concatArrayBuffers(parts);
-		          splitCache.set(p, ab);
-		          return ab;
+		          const pr = (async function () {
+		            // learn the real size from the (smaller) last part first, then allocate the whole file once
+		            let chunks = [];
+		            await withSlot(function () { return fetchPart(toCdnUrl(p + pad2(count - 1)), null, function (c, g) { if (g === 0) chunks = []; chunks.push(c); }); });
+		            let lastLen = 0;
+		            for (let i = 0; i < chunks.length; i++) lastLen += chunks[i].length;
+		            const out = new Uint8Array((count - 1) * PART + lastLen);
+		            let o = (count - 1) * PART;
+		            for (let i = 0; i < chunks.length; i++) { out.set(chunks[i], o); o += chunks[i].length; }
+		            chunks = null;
+		            await Promise.all(Array.from({ length: count - 1 }, function (_, i) {
+		              return withSlot(function () { return fetchPart(toCdnUrl(p + pad2(i)), PART, function (c, g) { out.set(c, i * PART + g); }); });
+		            }));
+		            return out.buffer;
+		          })();
+		          splitCache.set(p, pr);
+		          pr.catch(function () { if (splitCache.get(p) === pr) splitCache.delete(p); });
+		          return pr;
 		        };
-		        window.__SPLIT_PREFETCH__ = Promise.all(SPLIT_SPEC.map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]); }));
+		        // hand the file to its (single) consumer and forget it so the memory can be freed after the game copied it
+		        const takeSplit = function (path, count) {
+		          const pr = fetchSplitArrayBuffer(path, count);
+		          splitCache.delete(normalizePath(path));
+		          return pr;
+		        };
+		        window.__SPLIT_PREFETCH__ = Promise.all(SPLIT_SPEC.map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
+		        const retryFetch = async function (mk) {
+		          for (let a = 0; ; a++) {
+		            try {
+		              const r = await mk();
+		              if ((r.status >= 500 || r.status === 429) && a < 3) throw new Error("HTTP " + r.status);
+		              return r;
+		            } catch (e) {
+		              if (a >= 3) throw e;
+		              await sleep(600 * Math.pow(2, a));
+		            }
+		          }
+		        };
+		        // a modal alert() (the runner uses one for "Error occured") freezes the whole tab with no way out: show a
+		        // banner instead; the experimental YYC build that dies on start switches back to the stable build
+		        window.alert = function (msg) {
+		          msg = String(msg);
+		          try { console.error("FB_ALERT " + msg); } catch (e) {}
+		          const box = document.createElement("div");
+		          box.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;font:14px/1.45 sans-serif;color:#fff;background:#7a1f1f;padding:10px 16px;border-radius:8px;max-width:90vw;text-align:center;box-shadow:0 2px 12px #000a";
+		          if (window.__FB_YYC__ && /Error occured/i.test(msg)) {
+		            box.textContent = "The experimental (faster) build stopped on start. Switching to the stable version...";
+		            document.body.appendChild(box);
+		            setTimeout(function () {
+		              try { sessionStorage.setItem("fb_pick", "vm"); } catch (e) {}
+		              try { const u = new URL(window.location.href); if (u.searchParams.has("build")) u.searchParams.set("build", "vm"); window.location.replace(u.href); } catch (e) { window.location.reload(); }
+		            }, 2500);
+		            return;
+		          }
+		          const t = document.createElement("div");
+		          t.textContent = msg.slice(0, 300);
+		          const btn = document.createElement("button");
+		          btn.textContent = "Reload game";
+		          btn.style.cssText = "margin:8px 6px 0;padding:3px 14px;cursor:pointer";
+		          btn.onclick = function () { window.location.reload(); };
+		          const x = document.createElement("button");
+		          x.textContent = "Dismiss";
+		          x.style.cssText = btn.style.cssText;
+		          x.onclick = function () { box.remove(); };
+		          box.appendChild(t); box.appendChild(btn); box.appendChild(x);
+		          document.body.appendChild(box);
+		        };
 	        if (nativeFetch) {
 	          window.fetch = function (resource, init) {
 	            const info = urlInfo(resource);
 	            if (!info.rewrite) return nativeFetch(resource, init);
 	            const count = SPLITS[info.path];
 	            if (count) {
-	              return fetchSplitArrayBuffer(info.path, count).then(function (ab) { return new Response(ab); });
+	              return takeSplit(info.path, count).then(function (ab) { return new Response(ab); });
 	            }
 	            if (resource && typeof Request === "function" && resource instanceof Request) {
 	              const method = resource.method || "GET";
 	              const reqInit = { method: method, headers: resource.headers, mode: resource.mode, credentials: resource.credentials, cache: resource.cache, redirect: resource.redirect, referrer: resource.referrer, referrerPolicy: resource.referrerPolicy, integrity: resource.integrity, keepalive: resource.keepalive, signal: resource.signal };
-	              if (method !== "GET" && method !== "HEAD") reqInit.body = resource.body;
-	              return nativeFetch(new Request(toCdnUrl(info.path), reqInit));
+	              if (method !== "GET" && method !== "HEAD") { reqInit.body = resource.body; return nativeFetch(new Request(toCdnUrl(info.path), reqInit)); }
+	              return retryFetch(function () { return nativeFetch(new Request(toCdnUrl(info.path), reqInit)); });
 	            }
+	            if (!init || !init.method || /^(GET|HEAD)$/i.test(init.method)) return retryFetch(function () { return nativeFetch(toCdnUrl(info.path), init); });
 	            return nativeFetch(toCdnUrl(info.path), init);
 	          };
 	        }
@@ -782,6 +928,11 @@
 		            this.onprogress = null;
 		            Object.defineProperty(this, "responseType", { configurable: true, enumerable: true, get: function () { return this._responseType; }, set: function (v) { this._responseType = v == null ? "" : String(v); try { this._native.responseType = this._responseType; } catch (e) {} } });
 		            const self = this;
+		            this._tries = 0; this._aborted = false;
+		            this._armStall = function () {
+		              clearTimeout(self._stall);
+		              self._stall = setTimeout(function () { if (self._native.readyState !== 4) { try { self._native.abort(); } catch (e) {} } }, 30000);
+		            };
 		            const forwardEvent = function (type) {
 	              const list = self._listeners[type];
 	              if (list) for (let i = 0; i < list.length; i++) { try { list[i].call(self); } catch (e) {} }
@@ -789,6 +940,25 @@
 	              if (typeof h === "function") { try { h.call(self); } catch (e) {} }
 	            };
 	            this._native.onreadystatechange = function () {
+	              if (self._useNative && self._native.readyState === 4) {
+	                clearTimeout(self._stall);
+	                const st = self._native.status;
+	                if (!self._aborted && self._async && self._nurl && /^(GET|HEAD)$/i.test(self._method) && (st === 0 || st >= 500 || st === 429)) {
+	                  if (self._tries < 4) {
+	                    self._tries++;
+	                    setTimeout(function () {
+	                      try {
+	                        self._native.open(self._method, self._nurl, true, self._user, self._pw);
+	                        try { self._native.responseType = self._responseType; } catch (e) {}
+	                        self._armStall();
+	                        self._native.send(self._body);
+	                      } catch (e) {}
+	                    }, 600 * Math.pow(2, self._tries - 1));
+	                    return;
+	                  }
+	                  try { window.__fbDlFail(String(self._nurl).replace(/^https?:\/\/[^\/]+\//, "") + " (" + (st || "no connection") + ")"); } catch (e) {}
+	                }
+	              }
 	              self.readyState = self._native.readyState;
 	              self.status = self._native.status;
 	              self.statusText = self._native.statusText;
@@ -800,7 +970,7 @@
 	                if (self.status >= 200 && self.status < 300) forwardEvent("load"); else forwardEvent("error");
 	              }
 	            };
-	            this._native.onprogress = function () { forwardEvent("progress"); };
+	            this._native.onprogress = function () { self._armStall(); forwardEvent("progress"); };
 	          }
 	          SplitAwareXMLHttpRequest.prototype.open = function (method, url, async, user, password) {
 	            this._method = method;
@@ -811,20 +981,21 @@
 	            this._useNative = !info.rewrite || !count;
 	            this.readyState = 1;
 	            if (this._useNative) {
-	              this._native.open(method, info.rewrite ? toCdnUrl(info.path) : url, this._async, user, password);
+	              this._nurl = info.rewrite ? toCdnUrl(info.path) : url; this._user = user; this._pw = password; this._tries = 0; this._aborted = false;
+	              this._native.open(method, this._nurl, this._async, user, password);
 	              try { this._native.responseType = this.responseType; } catch (e) {}
 	            }
 	            if (typeof this.onreadystatechange === "function") try { this.onreadystatechange(); } catch (e) {}
 	          };
 	          SplitAwareXMLHttpRequest.prototype.send = function (body) {
 	            this._body = body;
-	            if (this._useNative) return this._native.send(body);
+	            if (this._useNative) { this._armStall(); return this._native.send(body); }
 	            const self = this;
 	            const info = urlInfo(this._url);
 	            const count = SPLITS[info.path];
 	            this.readyState = 2;
 	            if (typeof this.onreadystatechange === "function") try { this.onreadystatechange(); } catch (e) {}
-	            fetchSplitArrayBuffer(info.path, count).then(function (ab) {
+	            takeSplit(info.path, count).then(function (ab) {
 	              self.status = 200;
 	              self.statusText = "OK";
 	              self.responseURL = toCdnUrl(info.path);
@@ -854,7 +1025,7 @@
 	              if (list) for (let i = 0; i < list.length; i++) { try { list[i].call(self); } catch (e) {} }
 	            });
 	          };
-	          SplitAwareXMLHttpRequest.prototype.abort = function () { if (this._useNative) this._native.abort(); };
+	          SplitAwareXMLHttpRequest.prototype.abort = function () { this._aborted = true; clearTimeout(this._stall); if (this._useNative) this._native.abort(); };
 	          SplitAwareXMLHttpRequest.prototype.setRequestHeader = function (h, v) { if (this._useNative) this._native.setRequestHeader(h, v); };
 	          SplitAwareXMLHttpRequest.prototype.getResponseHeader = function (h) { return this._useNative ? this._native.getResponseHeader(h) : null; };
 	          SplitAwareXMLHttpRequest.prototype.getAllResponseHeaders = function () { return this._useNative ? this._native.getAllResponseHeaders() : ""; };
@@ -2187,7 +2358,12 @@ window.__FB_YYC__ ? "553e087aa6d7d1457a214f814cca269a" : "49c65c6d7f2298815ac3f8
         function load() {
           var s = document.createElement("script");
           s.async = true;
-          s.src = BASE + (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js");
+          var tries = 0, src = BASE + (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js");
+          s.onerror = function () {
+            if (++tries > 4) { try { window.__fbDlFail("runner script"); } catch (e) {} return; }
+            setTimeout(function () { var n = document.createElement("script"); n.async = true; n.onerror = s.onerror; n.src = src + "?r=" + tries; s = n; document.body.appendChild(n); }, 700 * tries);
+          };
+          s.src = src;
           document.body.appendChild(s);
           var chg = document.createElement("a");
           chg.textContent = "Change version";
