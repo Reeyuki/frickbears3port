@@ -4,7 +4,7 @@ q+=R.total;z+=R.loaded;B++}q=Math.ceil(q*k.Uj/B);k.setStatus&&k.setStatus(`Downl
 q;this.audio=z}function p(v){if(!v)throw"Loading data file failed."+Error().stack;if(v.constructor.name!==ArrayBuffer.name)throw"bad input to processPackageData"+Error().stack;v=new Uint8Array(v);n.prototype.Di=v;v=a.files;for(var q=0;q<v.length;++q)n.prototype.xi[v[q].filename].onload();k.removeRunDependency("datafile_runner.data")}k.FS_createPath("/","assets",!0, !0);ModuleName().FS_createPath("/assets","texgroup_renders",!0, !0);ModuleName().FS_createPath("/assets","texgroup_conceptart",!0, !0);ModuleName().FS_createPath("/assets","frickmods",!0, !0);ModuleName().FS_createPath("/assets","texgroup_buildingtextures",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbending",!0, !0);ModuleName().FS_createPath("/assets","texgroup_deathscreen",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbjumpscare",!0, !0);n.prototype={xi:{},open:function(v,q){this.name=q;this.xi[q]=this;k.addRunDependency(`fp ${this.name}`)},send:function(){},onload:function(){this.finish(this.Di.subarray(this.start,
 this.end))},finish:function(v){k.FS_createDataFile(this.name,null,v,!0,!0,!0);k.removeRunDependency(`fp ${this.name}`);this.xi[this.name]=null}};for(var r=a.files,u=0;u<r.length;++u)(new n(r[u].start,r[u].end,r[u].audio||0)).open("GET",r[u].filename);k.addRunDependency("datafile_runner.data");k.Lk||(k.Lk={});k.Lk["runner.data"]={Ul:!1};h?(p(h),h=null):g=p}"object"===typeof window?window.encodeURIComponent(window.location.pathname.toString().substring(0,window.location.pathname.toString().lastIndexOf("/"))+
 "/"):"undefined"===typeof process&&"undefined"!==typeof location&&encodeURIComponent(location.pathname.toString().substring(0,location.pathname.toString().lastIndexOf("/"))+"/");"function"!==typeof k.locateFilePackage||k.locateFile||(k.locateFile=k.locateFilePackage,l("warning: you defined Module.locateFilePackage, that has been renamed to Module.locateFile (using your locateFilePackage for now)"));var e=k.locateFile?k.locateFile("runner.data",""):"runner.data",f=a.remote_package_size,g=null,h=k.getPreloadedPackage?
-k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":272609,"audio":0},{"filename":"/assets/leveldata2.txt","start":272609,"end":435714,"audio":0},{"filename":"/assets/leveldata5.txt","start":435714,"end":628022,"audio":0},{"filename":"/assets/leveldata1.txt","start":628022,"end":720638,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":720638,"end":4499346,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4499346,"end":6648734,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6648734,"end":6807989,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6807989,"end":7013134,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7013134,"end":10944439,"audio":0}],"remote_package_size":10944439,"package_uuid":"9684a80b-c3b4-4dca-ac46-94395b705a3e"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
+k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":277432,"audio":0},{"filename":"/assets/leveldata2.txt","start":277432,"end":440537,"audio":0},{"filename":"/assets/leveldata5.txt","start":440537,"end":632845,"audio":0},{"filename":"/assets/leveldata1.txt","start":632845,"end":725461,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":725461,"end":4504169,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4504169,"end":6653557,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6653557,"end":6812812,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6812812,"end":7017957,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7017957,"end":10949262,"audio":0}],"remote_package_size":10949262,"package_uuid":"8d48c7e7-0d1a-4941-9b59-98b205bfabf3"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
 this.triggerAdPrefix=function(a,b,c,d,e){var f=m(80),g=f+16,h=f+32,n=f+48,p=f+64;ba(f+0,a,16);ba(g,b,16);ba(h,c,16);ba(n,d,16);ba(p,e,16);return f};this.ModuleName=function(){return k};this.triggerAdPostfix=function(a){ca(a)};this.triggerPaymentPrefix=function(a){var b=m(16);ba(b,a,16);return b};this.triggerPaymentPostfix=function(a){ca(a)};var ea=null,fa=[],ha=null,ia=null,ja=null,ka=null,la=null;function ma(){ea&&("visible"===document.visibilityState?ea.resume():ea.suspend())}var na=void 0,oa=void 0;
 this.gx_set_default_unhandled_exception_handler=function(a,b){na=a;oa=b;hasJSExceptionHandler=function(){return!0};doJSExceptionHandler=function(c){na(JSON.parse(c),oa)}};var pa=void 0;this.OGX_startDRMCheck=function(){pa&&k.dynCall("v",pa)};var qa=void 0,ra=void 0,sa=void 0,ta=void 0;this.GM_pause=function(){qa&&k.dynCall("v",qa)};this.GM_unpause=function(){ra&&k.dynCall("v",ra)};this.GM_tick=function(){sa&&k.dynCall("vd",sa,[performance.now()])};
 this.GM_is_multiplayer=function(){return ta?k.dynCall("i",ta):0};var ua=void 0,wa=void 0;this.GM_get_view_status=function(){var a=void 0;if(ua){var b=k.dynCall("i",ua);a=b?x(w,b):"";a=JSON.parse(a);ca(b)}return a};this.GM_set_view_status=function(a){if(wa){a=JSON.stringify(a);var b=aa(a)+1,c=m(b);t(a,w,c,b);console.log("GM_set_view_status="+wa+", stringOnWasmHeap="+c+", argsAsJSON="+a);k.dynCall("vi",wa,[c])}};var xa=[],ya=!1,za=!1;
@@ -828,9 +828,95 @@ function fb_crash_report(text) {
 var __fbCrashState = "";
 function fb_crash_context(s) { __fbCrashState = String(s); return 1; }
 
+// ---- diagnostics appended to every crash report (no storage, nothing sent unless a crash happens) ----
+// 1. breadcrumbs: last events pushed from GML (room changes, loads, jumpscares ...)
+var __fbCrumbs = [];
+function __fbCrumb(m) {
+    try { __fbCrumbs.push(Math.round(performance.now() / 1000) + "s " + String(m).slice(0, 80)); if (__fbCrumbs.length > 30) __fbCrumbs.shift(); } catch (x) {}
+}
+function fb_mark(name) { __fbCrumb(name); return 1; }
+// 2. memory samples: GML pushes its own counters, JS adds wasm heap + JS heap
+var __fbSamples = [];
+function __fbHeapMB() {
+    var r = "";
+    try {
+        var M = window.Module || {};
+        var b = (M.HEAPU8 && M.HEAPU8.buffer) || (window.wasmMemory && window.wasmMemory.buffer) || (M.wasmMemory && M.wasmMemory.buffer);
+        if (b) r += "wasm " + Math.round(b.byteLength / 1048576) + "MB";
+    } catch (x) {}
+    try { if (performance.memory) r += (r ? " " : "") + "jsheap " + Math.round(performance.memory.usedJSHeapSize / 1048576) + "/" + Math.round(performance.memory.jsHeapSizeLimit / 1048576) + "MB"; } catch (x) {}
+    return r || "n/a";
+}
+function fb_crash_stats(gml) {
+    try { __fbSamples.push(Math.round(performance.now() / 1000) + "s [" + String(gml) + "] " + __fbHeapMB()); if (__fbSamples.length > 6) __fbSamples.shift(); } catch (x) {}
+    return 1;
+}
+// 3. console capture: last errors / warnings (the runner often logs the reason right before a trap)
+var __fbConsole = [];
+try {
+    ["error", "warn"].forEach(function (lvl) {
+        var orig = console[lvl];
+        console[lvl] = function () {
+            try {
+                var t = [].slice.call(arguments).map(function (a) { try { return typeof a === "string" ? a : (a && a.message) || JSON.stringify(a); } catch (x) { return String(a); } }).join(" ");
+                if (t.indexOf("FB_CRASH") !== 0 && t.indexOf("FB_JS_ERROR") !== 0) {
+                    __fbConsole.push(Math.round(performance.now() / 1000) + "s " + lvl + ": " + t.slice(0, 160));
+                    if (__fbConsole.length > 20) __fbConsole.shift();
+                }
+            } catch (x) {}
+            return orig.apply(this, arguments);
+        };
+    });
+} catch (x) {}
+// 4. WebGL context loss / page visibility
+var __fbEvents = [];
+function __fbEvt(m) { try { __fbEvents.push(Math.round(performance.now() / 1000) + "s " + m); if (__fbEvents.length > 15) __fbEvents.shift(); __fbCrumb(m); } catch (x) {} }
+try {
+    window.addEventListener("webglcontextlost", function () { __fbEvt("WEBGL CONTEXT LOST"); }, true);
+    window.addEventListener("webglcontextrestored", function () { __fbEvt("webgl context restored"); }, true);
+    document.addEventListener("visibilitychange", function () { __fbEvt("visibility " + document.visibilityState); });
+    window.addEventListener("pagehide", function () { __fbEvt("pagehide"); });
+    window.addEventListener("offline", function () { __fbEvt("offline"); });
+} catch (x) {}
+// 5. failed fetch / XHR (split .dat parts, audio, textures): a partial download corrupts lookups
+var __fbNetFails = [];
+function __fbNetFail(u, why) {
+    try { __fbNetFails.push(Math.round(performance.now() / 1000) + "s " + String(why) + " " + String(u).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80)); if (__fbNetFails.length > 10) __fbNetFails.shift(); } catch (x) {}
+}
+try {
+    if (window.fetch) {
+        var __ofetch = window.fetch;
+        window.fetch = function (input) {
+            var u = (input && input.url) || input;
+            var p = __ofetch.apply(this, arguments);
+            try { p.then(function (r) { if (r && !r.ok) __fbNetFail(u, "HTTP " + r.status); }, function (e) { __fbNetFail(u, "fetch " + (e && e.message)); }); } catch (x) {}
+            return p;
+        };
+    }
+    var __oxo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) {
+        var self = this;
+        try {
+            this.addEventListener("loadend", function () { if (self.status >= 400 || self.status === 0) __fbNetFail(u, "XHR " + self.status); });
+        } catch (x) {}
+        return __oxo.apply(this, arguments);
+    };
+} catch (x) {}
+function __fbDiag() {
+    try {
+        var o = "\n--- diagnostics ---\nheap now: " + __fbHeapMB() + "\nuptime: " + Math.round(performance.now() / 1000) + "s";
+        if (__fbSamples.length) o += "\nsamples (gml counters + heap):\n  " + __fbSamples.join("\n  ");
+        if (__fbCrumbs.length) o += "\nbreadcrumbs (oldest first):\n  " + __fbCrumbs.join("\n  ");
+        if (__fbEvents.length) o += "\npage events:\n  " + __fbEvents.join("\n  ");
+        if (__fbNetFails.length) o += "\nfailed requests:\n  " + __fbNetFails.join("\n  ");
+        if (__fbConsole.length) o += "\nlast console errors/warnings:\n  " + __fbConsole.join("\n  ");
+        return o;
+    } catch (x) { return ""; }
+}
+
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "37c4c80c";
+var __FB_BUILD = "37c4c80c-dirty";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -849,7 +935,7 @@ function fb_crash_env() {
     try {
         return "browser: " + navigator.userAgent + " | build: " + __fbDeploy() + "\npage: " + location.href.split("?")[0] +
             "\nscreen: " + screen.width + "x" + screen.height + " dpr " + (window.devicePixelRatio || 1) +
-            "\nmemory: " + (navigator.deviceMemory || "?") + " GB, cores " + (navigator.hardwareConcurrency || "?");
+            "\nmemory: " + (navigator.deviceMemory || "?") + " GB, cores " + (navigator.hardwareConcurrency || "?") + __fbDiag();
     } catch (x) { return ""; }
 }
 

@@ -607,9 +607,95 @@ function fb_crash_report(text) {
 var __fbCrashState = "";
 function fb_crash_context(s) { __fbCrashState = String(s); return 1; }
 
+// ---- diagnostics appended to every crash report (no storage, nothing sent unless a crash happens) ----
+// 1. breadcrumbs: last events pushed from GML (room changes, loads, jumpscares ...)
+var __fbCrumbs = [];
+function __fbCrumb(m) {
+    try { __fbCrumbs.push(Math.round(performance.now() / 1000) + "s " + String(m).slice(0, 80)); if (__fbCrumbs.length > 30) __fbCrumbs.shift(); } catch (x) {}
+}
+function fb_mark(name) { __fbCrumb(name); return 1; }
+// 2. memory samples: GML pushes its own counters, JS adds wasm heap + JS heap
+var __fbSamples = [];
+function __fbHeapMB() {
+    var r = "";
+    try {
+        var M = window.Module || {};
+        var b = (M.HEAPU8 && M.HEAPU8.buffer) || (window.wasmMemory && window.wasmMemory.buffer) || (M.wasmMemory && M.wasmMemory.buffer);
+        if (b) r += "wasm " + Math.round(b.byteLength / 1048576) + "MB";
+    } catch (x) {}
+    try { if (performance.memory) r += (r ? " " : "") + "jsheap " + Math.round(performance.memory.usedJSHeapSize / 1048576) + "/" + Math.round(performance.memory.jsHeapSizeLimit / 1048576) + "MB"; } catch (x) {}
+    return r || "n/a";
+}
+function fb_crash_stats(gml) {
+    try { __fbSamples.push(Math.round(performance.now() / 1000) + "s [" + String(gml) + "] " + __fbHeapMB()); if (__fbSamples.length > 6) __fbSamples.shift(); } catch (x) {}
+    return 1;
+}
+// 3. console capture: last errors / warnings (the runner often logs the reason right before a trap)
+var __fbConsole = [];
+try {
+    ["error", "warn"].forEach(function (lvl) {
+        var orig = console[lvl];
+        console[lvl] = function () {
+            try {
+                var t = [].slice.call(arguments).map(function (a) { try { return typeof a === "string" ? a : (a && a.message) || JSON.stringify(a); } catch (x) { return String(a); } }).join(" ");
+                if (t.indexOf("FB_CRASH") !== 0 && t.indexOf("FB_JS_ERROR") !== 0) {
+                    __fbConsole.push(Math.round(performance.now() / 1000) + "s " + lvl + ": " + t.slice(0, 160));
+                    if (__fbConsole.length > 20) __fbConsole.shift();
+                }
+            } catch (x) {}
+            return orig.apply(this, arguments);
+        };
+    });
+} catch (x) {}
+// 4. WebGL context loss / page visibility
+var __fbEvents = [];
+function __fbEvt(m) { try { __fbEvents.push(Math.round(performance.now() / 1000) + "s " + m); if (__fbEvents.length > 15) __fbEvents.shift(); __fbCrumb(m); } catch (x) {} }
+try {
+    window.addEventListener("webglcontextlost", function () { __fbEvt("WEBGL CONTEXT LOST"); }, true);
+    window.addEventListener("webglcontextrestored", function () { __fbEvt("webgl context restored"); }, true);
+    document.addEventListener("visibilitychange", function () { __fbEvt("visibility " + document.visibilityState); });
+    window.addEventListener("pagehide", function () { __fbEvt("pagehide"); });
+    window.addEventListener("offline", function () { __fbEvt("offline"); });
+} catch (x) {}
+// 5. failed fetch / XHR (split .dat parts, audio, textures): a partial download corrupts lookups
+var __fbNetFails = [];
+function __fbNetFail(u, why) {
+    try { __fbNetFails.push(Math.round(performance.now() / 1000) + "s " + String(why) + " " + String(u).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80)); if (__fbNetFails.length > 10) __fbNetFails.shift(); } catch (x) {}
+}
+try {
+    if (window.fetch) {
+        var __ofetch = window.fetch;
+        window.fetch = function (input) {
+            var u = (input && input.url) || input;
+            var p = __ofetch.apply(this, arguments);
+            try { p.then(function (r) { if (r && !r.ok) __fbNetFail(u, "HTTP " + r.status); }, function (e) { __fbNetFail(u, "fetch " + (e && e.message)); }); } catch (x) {}
+            return p;
+        };
+    }
+    var __oxo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) {
+        var self = this;
+        try {
+            this.addEventListener("loadend", function () { if (self.status >= 400 || self.status === 0) __fbNetFail(u, "XHR " + self.status); });
+        } catch (x) {}
+        return __oxo.apply(this, arguments);
+    };
+} catch (x) {}
+function __fbDiag() {
+    try {
+        var o = "\n--- diagnostics ---\nheap now: " + __fbHeapMB() + "\nuptime: " + Math.round(performance.now() / 1000) + "s";
+        if (__fbSamples.length) o += "\nsamples (gml counters + heap):\n  " + __fbSamples.join("\n  ");
+        if (__fbCrumbs.length) o += "\nbreadcrumbs (oldest first):\n  " + __fbCrumbs.join("\n  ");
+        if (__fbEvents.length) o += "\npage events:\n  " + __fbEvents.join("\n  ");
+        if (__fbNetFails.length) o += "\nfailed requests:\n  " + __fbNetFails.join("\n  ");
+        if (__fbConsole.length) o += "\nlast console errors/warnings:\n  " + __fbConsole.join("\n  ");
+        return o;
+    } catch (x) { return ""; }
+}
+
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "37c4c80c";
+var __FB_BUILD = "37c4c80c-dirty";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -628,7 +714,7 @@ function fb_crash_env() {
     try {
         return "browser: " + navigator.userAgent + " | build: " + __fbDeploy() + "\npage: " + location.href.split("?")[0] +
             "\nscreen: " + screen.width + "x" + screen.height + " dpr " + (window.devicePixelRatio || 1) +
-            "\nmemory: " + (navigator.deviceMemory || "?") + " GB, cores " + (navigator.hardwareConcurrency || "?");
+            "\nmemory: " + (navigator.deviceMemory || "?") + " GB, cores " + (navigator.hardwareConcurrency || "?") + __fbDiag();
     } catch (x) { return ""; }
 }
 
