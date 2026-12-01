@@ -529,6 +529,10 @@ function __fbCrumb(m) {
     try { __fbCrumbs.push(Math.round(performance.now() / 1000) + "s " + String(m).slice(0, 80)); if (__fbCrumbs.length > 30) __fbCrumbs.shift(); } catch (x) {}
 }
 function fb_mark(name) { __fbCrumb(name); return 1; }
+// Touch controls (overlay lives in index.html): drag deltas on the canvas for freeroam look; 0 when touch mode is off.
+function fb_touch_dx() { var t = window.__fbTouch; if (!t || !t.on) return 0; var v = t.dx; t.dx = 0; return v; }
+function fb_touch_dy() { var t = window.__fbTouch; if (!t || !t.on) return 0; var v = t.dy; t.dy = 0; return v; }
+function fb_touch_on() { var t = window.__fbTouch; return (t && t.on) ? 1 : 0; }
 // 2. memory samples: GML pushes its own counters, JS adds wasm heap + JS heap
 var __fbSamples = [];
 function __fbHeapMB() {
@@ -610,7 +614,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "6db1f0a7-yyc";
+var __FB_BUILD = "2d08712e-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -659,3 +663,19 @@ try {
         __fbWasmErr(m, r);
     });
 } catch (x) {}
+
+// Guard pointer lock: requesting while already locked throws "Pointer is already locked." (non-fatal, but noisy)
+try {
+    if (typeof Element !== "undefined" && Element.prototype.requestPointerLock && !Element.prototype.__fbPlGuard) {
+        var __fbRpl = Element.prototype.requestPointerLock;
+        Element.prototype.requestPointerLock = function () {
+            try {
+                if (document.pointerLockElement) return;
+                var r = __fbRpl.apply(this, arguments);
+                if (r && typeof r.catch === "function") r.catch(function () {});
+                return r;
+            } catch (e) { /* ignore */ }
+        };
+        Element.prototype.__fbPlGuard = true;
+    }
+} catch (e) {}
