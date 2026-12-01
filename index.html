@@ -2424,6 +2424,161 @@ document.getElementById("fbStart").addEventListener("click", function () {
   this.remove();
 });
 </script>
+<!-- FB-TOUCH-CONTROLS -->
+<style id="fbTouchCss">
+#fbTouch{position:fixed;inset:0;z-index:9000;pointer-events:none;display:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;
+  --u:clamp(38px,min(8vw,13.5vh),72px);--g:14px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#fbTouch.on{display:block}
+#fbTouch .b{position:absolute;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:var(--u);height:var(--u);border-radius:50%;color:#fff;font-weight:700;font-size:calc(var(--u)*.3);line-height:1;letter-spacing:.5px;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.28),rgba(255,255,255,.07) 62%),rgba(18,18,26,.52);
+  border:1.5px solid rgba(255,255,255,.38);box-shadow:0 3px 12px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.25);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:.66;transition:transform .06s,background .06s,opacity .12s}
+#fbTouch .b small{display:block;font-size:.5em;font-weight:600;opacity:.75;margin-top:3px;letter-spacing:.4px;text-transform:uppercase}
+#fbTouch .b.d{opacity:1;transform:scale(.92);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.5),rgba(255,255,255,.18) 70%),rgba(255,176,32,.55);border-color:#ffd37a}
+#fbTouch .pad{left:calc(var(--g) - 6px);bottom:16vh;width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);position:absolute;pointer-events:none}
+#fbTouch .pad .b{width:calc(var(--u)*.98);height:calc(var(--u)*.98)}
+#fbTouch .pad [data-k=W]{left:50%;top:0;margin-left:calc(var(--u)*-.49)}
+#fbTouch .pad [data-k=S]{left:50%;bottom:0;margin-left:calc(var(--u)*-.49)}
+#fbTouch .pad [data-k=A]{left:0;top:50%;margin-top:calc(var(--u)*-.49)}
+#fbTouch .pad [data-k=D]{right:0;top:50%;margin-top:calc(var(--u)*-.49)}
+#fbTouch .acts{right:calc(var(--g) - 6px);bottom:16vh;position:absolute;width:calc(var(--u)*2.9);height:calc(var(--u)*2.9);pointer-events:none}
+#fbTouch .acts [data-k=SPACE]{right:0;bottom:0;width:calc(var(--u)*1.35);height:calc(var(--u)*1.35);font-size:calc(var(--u)*.34)}
+#fbTouch .acts [data-k=SHIFT]{right:calc(var(--u)*1.5);bottom:calc(var(--u)*.1)}
+#fbTouch .acts [data-k=Z]{right:calc(var(--u)*.05);bottom:calc(var(--u)*1.5)}
+#fbTouch .acts [data-k=X]{right:calc(var(--u)*1.2);bottom:calc(var(--u)*1.42)}
+#fbTouch .top{position:absolute;top:calc(var(--g) - 4px);right:calc(var(--g) + 4px);display:flex;gap:10px;pointer-events:none}
+#fbTouch .top .b{position:static;width:calc(var(--u)*.62);height:calc(var(--u)*.62);font-size:calc(var(--u)*.24)}
+#fbTouch .strip{position:absolute;left:50%;bottom:calc(var(--g));transform:translateX(-50%);display:none;gap:7px;pointer-events:none;flex-wrap:wrap;justify-content:center;max-width:46vw}
+#fbTouch .strip.open{display:flex}
+#fbTouch .strip .b{position:static;width:calc(var(--u)*.62);height:calc(var(--u)*.62);border-radius:14px;font-size:calc(var(--u)*.26)}
+#fbTouchTgl{position:fixed;z-index:9001;left:50%;top:calc(env(safe-area-inset-top) + 5px);transform:translateX(-50%);padding:5px 13px;border-radius:999px;
+  font:600 12px/1 system-ui,-apple-system,sans-serif;color:#fff;background:rgba(18,18,26,.55);border:1px solid rgba(255,255,255,.3);letter-spacing:.5px;
+  opacity:.4;cursor:pointer;display:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#fbTouchTgl:hover,#fbTouchTgl.on{opacity:.85}
+#fbTouchTgl.show{display:block}
+@media (max-height:360px){#fbTouch{--u:clamp(36px,min(9vw,13vh),56px)}}
+</style>
+<div id="fbTouch" aria-hidden="true">
+  <div class="pad">
+    <div class="b" data-k="W">&#9650;<small>W</small></div>
+    <div class="b" data-k="A">&#9664;<small>A</small></div>
+    <div class="b" data-k="S">&#9660;<small>S</small></div>
+    <div class="b" data-k="D">&#9654;<small>D</small></div>
+  </div>
+  <div class="acts">
+    <div class="b" data-k="SPACE">OK<small>Space</small></div>
+    <div class="b" data-k="SHIFT">TURN<small>Shift</small></div>
+    <div class="b" data-k="Z">&#128161;<small>Z</small></div>
+    <div class="b" data-k="X">&#10059;<small>X</small></div>
+  </div>
+  <div class="top">
+    <div class="b" data-t="more">&#8943;</div>
+    <div class="b" data-k="ESC">&#10074;&#10074;</div>
+  </div>
+  <div class="strip" id="fbTouchStrip">
+    <div class="b" data-k="1">1</div><div class="b" data-k="2">2</div><div class="b" data-k="3">3</div><div class="b" data-k="4">4</div>
+    <div class="b" data-k="5">5</div><div class="b" data-k="6">6</div><div class="b" data-k="7">7</div><div class="b" data-k="8">8</div>
+    <div class="b" data-k="Q">Q</div><div class="b" data-k="E">E</div><div class="b" data-k="R">R</div>
+  </div>
+</div>
+<div id="fbTouchTgl" title="Toggle on-screen touch controls">Touch controls: off</div>
+<script>
+(function () {
+  var KEYS = { W:87, A:65, S:83, D:68, Z:90, X:88, Q:81, E:69, R:82, SPACE:32, SHIFT:16, ESC:27,
+               1:49, 2:50, 3:51, 4:52, 5:53, 6:54, 7:55, 8:56 };
+  var CODES = { SPACE:"Space", SHIFT:"ShiftLeft", ESC:"Escape" };
+  var KEYNAMES = { SPACE:" ", SHIFT:"Shift", ESC:"Escape" };
+  var T = window.__fbTouch = { on: false, dx: 0, dy: 0 };
+  var root = document.getElementById("fbTouch"), tgl = document.getElementById("fbTouchTgl");
+  var strip = document.getElementById("fbTouchStrip");
+  var held = {};   // key name -> count of pointers holding it
+
+  function pref() { try { return localStorage.getItem("fb_touch"); } catch (e) { return null; } }
+  function setPref(v) { try { localStorage.setItem("fb_touch", v); } catch (e) {} }
+  function detect() {
+    var coarse = false;
+    try { coarse = matchMedia("(pointer:coarse)").matches || matchMedia("(any-pointer:coarse)").matches && !matchMedia("(any-pointer:fine)").matches; } catch (e) {}
+    var pts = navigator.maxTouchPoints || 0;
+    // iPadOS reports itself as a Mac but has touch points; phones/tablets report coarse pointers
+    var ipad = /Macintosh/.test(navigator.userAgent) && pts > 1;
+    return coarse || ipad || (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && pts > 0);
+  }
+  var auto = detect();
+
+  function fire(type, name) {
+    var n = String(name), kc = KEYS[n];
+    var cv = document.getElementById("canvas") || document.body;
+    var ev = new KeyboardEvent(type, { key: KEYNAMES[n] || n.toLowerCase(), code: CODES[n] || (/^\d$/.test(n) ? "Digit" + n : "Key" + n),
+                                       keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true });
+    try { Object.defineProperty(ev, "keyCode", { get: function () { return kc; } }); Object.defineProperty(ev, "which", { get: function () { return kc; } }); } catch (e) {}
+    cv.dispatchEvent(ev);
+  }
+  function press(n) { held[n] = (held[n] || 0) + 1; if (held[n] === 1) { fire("keydown", n); } }
+  function release(n) { if (!held[n]) return; held[n]--; if (held[n] === 0) { fire("keyup", n); } }
+  function releaseAll() { Object.keys(held).forEach(function (n) { if (held[n]) { held[n] = 0; fire("keyup", n); } }); [].forEach.call(root.querySelectorAll(".d"), function (e) { e.classList.remove("d"); }); }
+
+  [].forEach.call(root.querySelectorAll(".b"), function (el) {
+    var k = el.getAttribute("data-k"), tool = el.getAttribute("data-t"), ids = {};
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      ids[e.pointerId] = 1; el.classList.add("d");
+      try { navigator.vibrate && navigator.vibrate(7); } catch (x) {}
+      if (tool === "more") { strip.classList.toggle("open"); return; }
+      press(k);
+    });
+    function up(e) {
+      if (!ids[e.pointerId]) return;
+      delete ids[e.pointerId];
+      if (!Object.keys(ids).length) el.classList.remove("d");
+      if (!tool) release(k);
+    }
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", up);
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  });
+
+  // drag on the game canvas = look around in freeroam (the game reads it through mod_fs fb_touch_dx/dy)
+  var last = {};
+  function cvEl() { return document.getElementById("canvas"); }
+  window.addEventListener("touchstart", function (e) { if (!T.on) return; [].forEach.call(e.changedTouches, function (t) { if (t.target && t.target.closest && t.target.closest("#fbTouch,#fbTouchTgl")) return; last[t.identifier] = [t.clientX, t.clientY]; }); }, { passive: true, capture: true });
+  window.addEventListener("touchmove", function (e) {
+    if (!T.on) return;
+    [].forEach.call(e.changedTouches, function (t) {
+      var p = last[t.identifier]; if (!p) return;
+      T.dx += (t.clientX - p[0]) * 1.4; T.dy += (t.clientY - p[1]) * 1.4;
+      p[0] = t.clientX; p[1] = t.clientY;
+    });
+    T.dx = Math.max(-400, Math.min(400, T.dx)); T.dy = Math.max(-400, Math.min(400, T.dy));
+  }, { passive: true, capture: true });
+  function endT(e) { [].forEach.call(e.changedTouches, function (t) { delete last[t.identifier]; }); }
+  window.addEventListener("touchend", endT, { passive: true, capture: true });
+  window.addEventListener("touchcancel", endT, { passive: true, capture: true });
+
+  function apply(on, save) {
+    T.on = !!on; T.dx = T.dy = 0;
+    root.classList.toggle("on", T.on); tgl.classList.toggle("on", T.on);
+    tgl.textContent = "Touch controls: " + (T.on ? "on" : "off");
+    if (!T.on) { releaseAll(); strip.classList.remove("open"); }
+    if (save) setPref(T.on ? "on" : "off");
+  }
+  tgl.addEventListener("click", function (e) { e.stopPropagation(); apply(!T.on, true); });
+  tgl.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) releaseAll(); });
+  // keyboard shortcut: T toggles while the overlay is not capturing (desktop testing)
+  window.__fbTouchToggle = function (v) { apply(v === undefined ? !T.on : v, true); };
+
+  function boot() {
+    var p = pref();
+    apply(p === "on" || (p !== "off" && auto), false);
+    tgl.classList.add("show");
+  }
+  // wait until the "Click to start" overlay is gone so the buttons do not sit on top of it
+  var iv = setInterval(function () { if (!document.getElementById("fbStart")) { clearInterval(iv); boot(); } }, 150);
+})();
+</script>
 </body>
   
   <!-- Custom PostBody code is injected here -->
