@@ -2423,6 +2423,13 @@ document.getElementById("fbStart").addEventListener("click", function () {
   try { window.focus(); var cv = document.getElementById("canvas"); if (cv) cv.focus(); } catch (e) {}
   this.remove();
 });
+// iOS/Safari: contexts end up suspended/"interrupted" (tab hidden, silent switch, call); resume on any gesture or when visible again
+(function () {
+  function wake() { (window.__fbCtx || []).forEach(function (c) { try { if (c.state !== "running") c.resume(); } catch (e) {} }); }
+  ["touchend", "pointerdown", "click", "keydown"].forEach(function (n) { document.addEventListener(n, wake, true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { wake(); setTimeout(wake, 300); } });
+  window.addEventListener("pageshow", wake);
+})();
 </script>
 <!-- FB-TOUCH-CONTROLS -->
 <style id="fbTouchCss">
