@@ -1456,11 +1456,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "1f6a35ddc326d16cc62ed896be7b8e5d" : "fbd21da3112e06c73d553c9f382c00d3",
-window.__FB_YYC__ ? "2e25c68e3c08ffc96b76a0bc96530d2e" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "643ef8a8f654604827811ef548536d6d" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "d64730980f21c175a411401e244e0c6b" : "fbd21da3112e06c73d553c9f382c00d3",
+window.__FB_YYC__ ? "c6e164dedd986de8e52afd89a862235c" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "97714b942f534cc71bab426c9670d04d" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "a79dcb6b70ccda7296cca7c6787ce53c" : "49c65c6d7f2298815ac3f80e15b17192",
+window.__FB_YYC__ ? "22e6329a5b17d265657c5bbf81fdb738" : "49c65c6d7f2298815ac3f80e15b17192",
 "42304bea0b48e82905ef34b9097222f1",
 "77416c55f0b0f440dba26fb3d0a2f6f2",
 "2bc5afbda8c38dda1edf4e002e8e6366",
@@ -2433,13 +2433,13 @@ window.__FB_YYC__ ? "a79dcb6b70ccda7296cca7c6787ce53c" : "49c65c6d7f2298815ac3f8
 <div id="fbStart" style="position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font:24px sans-serif;letter-spacing:2px;cursor:pointer">Click to start</div>
 <script>
 document.getElementById("fbStart").addEventListener("click", function () {
-  (window.__fbCtx || []).forEach(function (c) { try { c.resume(); } catch (e) {} });
+  (window.__fbCtx || []).forEach(function (c) { try { var r = c.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) {} });
   try { window.focus(); var cv = document.getElementById("canvas"); if (cv) cv.focus(); } catch (e) {}
   this.remove();
 });
 // iOS/Safari: contexts end up suspended/"interrupted" (tab hidden, silent switch, call); resume on any gesture or when visible again
 (function () {
-  function wake() { (window.__fbCtx || []).forEach(function (c) { try { if (c.state !== "running") c.resume(); } catch (e) {} }); }
+  function wake() { (window.__fbCtx || []).forEach(function (c) { try { if (c.state !== "running" && c.state !== "closed") { var r = c.resume(); if (r && r.catch) r.catch(function () {}); } } catch (e) {} }); }
   ["touchend", "pointerdown", "click", "keydown"].forEach(function (n) { document.addEventListener(n, wake, true); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { wake(); setTimeout(wake, 300); } });
   window.addEventListener("pageshow", wake);
