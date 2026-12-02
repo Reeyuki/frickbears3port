@@ -614,7 +614,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "2d08712e-yyc";
+var __FB_BUILD = "132ee4b0-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -645,7 +645,7 @@ try {
             /abort\(|Aborted|out of memory|unreachable|memory access out of bounds|RangeError: Maximum call stack/i.test(s);
         if (!isWasm) {
             // any other uncaught JS error (TypeError etc.); skip browser noise
-            if (/ResizeObserver loop|^Script error\.?$|^\s*$|[Pp]ointer ?lock|requestPointerLock/i.test(String(msg || ""))) return;
+            if (/ResizeObserver loop|^Script error\.?$|^\s*$|[Pp]ointer ?lock|requestPointerLock|audio device|^Load failed$/i.test(String(msg || ""))) return;
             // silent: no crash screen, the game may well keep running
             var jt = "JS ERROR (non-fatal, no crash screen)\n" + (__fbCrashState ? "last game state: " + __fbCrashState + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env();
             try { console.error("FB_JS_ERROR\n" + jt); } catch (x) {}
