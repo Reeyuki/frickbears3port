@@ -2370,8 +2370,12 @@ window.__FB_YYC__ ? "553e087aa6d7d1457a214f814cca269a" : "49c65c6d7f2298815ac3f8
           s.async = true;
           var tries = 0, src = BASE + (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js");
           s.onerror = function () {
-            if (++tries > 4) { try { window.__fbDlFail("runner script"); } catch (e) {} return; }
-            setTimeout(function () { var n = document.createElement("script"); n.async = true; n.onerror = s.onerror; n.src = src + "?r=" + tries; s = n; document.body.appendChild(n); }, 700 * tries);
+            if (++tries > 8) { try { window.__fbDlFail("runner script"); } catch (e) {} return; }
+            // wait out hidden tabs (Safari aborts loads) and give a flaky connection / Pages publish time to recover
+            setTimeout(function go() {
+              if (document.hidden) return setTimeout(go, 1000);
+              var n = document.createElement("script"); n.async = true; n.onerror = s.onerror; n.src = src + "?r=" + tries; s = n; document.body.appendChild(n);
+            }, Math.min(700 * tries, 5000));
           };
           s.src = src;
           if (window.__FB_YYC__) {
