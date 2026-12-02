@@ -847,15 +847,25 @@
 		          return pr;
 		        };
 		        window.__SPLIT_PREFETCH__ = Promise.all(SPLIT_SPEC.map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
+		        // Safari aborts fetches while the tab is hidden / offline: wait until visible, retry up to 8 times
+		        const waitVisible = function () {
+		          return new Promise(function (res) {
+		            if (!document.hidden) return res();
+		            const f = function () { if (!document.hidden) { document.removeEventListener("visibilitychange", f); res(); } };
+		            document.addEventListener("visibilitychange", f);
+		            setTimeout(function () { document.removeEventListener("visibilitychange", f); res(); }, 60000);
+		          });
+		        };
 		        const retryFetch = async function (mk) {
 		          for (let a = 0; ; a++) {
 		            try {
+		              await waitVisible();
 		              const r = await mk();
-		              if ((r.status >= 500 || r.status === 429) && a < 3) throw new Error("HTTP " + r.status);
+		              if ((r.status >= 500 || r.status === 429) && a < 7) throw new Error("HTTP " + r.status);
 		              return r;
 		            } catch (e) {
-		              if (a >= 3) throw e;
-		              await sleep(600 * Math.pow(2, a));
+		              if (a >= 7) throw e;
+		              await sleep(Math.min(600 * Math.pow(2, a), 8000));
 		            }
 		          }
 		        };
