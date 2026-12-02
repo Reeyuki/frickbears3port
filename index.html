@@ -847,7 +847,7 @@
 		          return pr;
 		        };
 		        window.__SPLIT_PREFETCH__ = Promise.all(SPLIT_SPEC.map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
-		        // Safari aborts fetches while the tab is hidden / offline: wait until visible, retry up to 8 times
+		        // Safari aborts fetches while the tab is hidden / offline: wait until visible, retry up to 20 times
 		        const waitVisible = function () {
 		          return new Promise(function (res) {
 		            if (!document.hidden) return res();
@@ -861,10 +861,10 @@
 		            try {
 		              await waitVisible();
 		              const r = await mk();
-		              if ((r.status >= 500 || r.status === 429) && a < 7) throw new Error("HTTP " + r.status);
+		              if ((r.status >= 500 || r.status === 429) && a < 19) throw new Error("HTTP " + r.status);
 		              return r;
 		            } catch (e) {
-		              if (a >= 7) throw e;
+		              if (a >= 19) throw e;
 		              await sleep(Math.min(600 * Math.pow(2, a), 8000));
 		            }
 		          }
@@ -1456,11 +1456,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "6afe806e034c61b91eb858be253a2e36" : "fbd21da3112e06c73d553c9f382c00d3",
-window.__FB_YYC__ ? "0949e89e94e74877f8d6b7c055ec2f88" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "d5a4b7553796217a4bcdc7b8587ff08e" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "1f6a35ddc326d16cc62ed896be7b8e5d" : "fbd21da3112e06c73d553c9f382c00d3",
+window.__FB_YYC__ ? "2e25c68e3c08ffc96b76a0bc96530d2e" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "643ef8a8f654604827811ef548536d6d" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "553e087aa6d7d1457a214f814cca269a" : "49c65c6d7f2298815ac3f80e15b17192",
+window.__FB_YYC__ ? "a79dcb6b70ccda7296cca7c6787ce53c" : "49c65c6d7f2298815ac3f80e15b17192",
 "42304bea0b48e82905ef34b9097222f1",
 "77416c55f0b0f440dba26fb3d0a2f6f2",
 "2bc5afbda8c38dda1edf4e002e8e6366",
@@ -2370,7 +2370,7 @@ window.__FB_YYC__ ? "553e087aa6d7d1457a214f814cca269a" : "49c65c6d7f2298815ac3f8
           s.async = true;
           var tries = 0, src = BASE + (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js");
           s.onerror = function () {
-            if (++tries > 8) { try { window.__fbDlFail("runner script"); } catch (e) {} return; }
+            if (++tries > 20) { try { window.__fbDlFail("runner script"); } catch (e) {} return; }
             // wait out hidden tabs (Safari aborts loads) and give a flaky connection / Pages publish time to recover
             setTimeout(function go() {
               if (document.hidden) return setTimeout(go, 1000);
