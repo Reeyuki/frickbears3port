@@ -5,6 +5,15 @@
   
 
   <head>
+<!-- FB-GAMEPAD-GUARD -->
+<script>
+(function () {
+  try {
+    var o = navigator.getGamepads && navigator.getGamepads.bind(navigator);
+    if (o) navigator.getGamepads = function () { try { return o(); } catch (e) { return []; } };
+  } catch (e) {}
+})();
+</script>
 <!-- FB-START-OVERLAY -->
 <script>
 (function () {
@@ -818,23 +827,41 @@
 		            }
 		          }
 		        };
+		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
+		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
+		        const EXPECT_SIZE = { "game.unx": 53080256, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
+		        const fetchSplitOnce = async function (p, count, fresh) {
+		          // learn the real size from the (smaller) last part first, then allocate the whole file once
+		          let chunks = [];
+		          await withSlot(function () { return fetchPart(toCdnUrl(p + pad2(count - 1)) + (fresh ? "?r=" + Date.now() : ""), null, function (c, g) { if (g === 0) chunks = []; chunks.push(c); }); });
+		          let lastLen = 0;
+		          for (let i = 0; i < chunks.length; i++) lastLen += chunks[i].length;
+		          let out;
+		          try { out = new Uint8Array((count - 1) * PART + lastLen); }
+		          catch (e) { dlFail("not enough memory for " + p + " - close other tabs/apps and retry"); throw e; }
+		          let o = (count - 1) * PART;
+		          for (let i = 0; i < chunks.length; i++) { out.set(chunks[i], o); o += chunks[i].length; }
+		          chunks = null;
+		          await Promise.all(Array.from({ length: count - 1 }, function (_, i) {
+		            return withSlot(function () { return fetchPart(toCdnUrl(p + pad2(i)) + (fresh ? "?r=" + Date.now() : ""), PART, function (c, g) { out.set(c, i * PART + g); }); });
+		          }));
+		          return out.buffer;
+		        };
 		        const fetchSplitArrayBuffer = function (path, count) {
 		          const p = normalizePath(path);
 		          if (splitCache.has(p)) return splitCache.get(p);
 		          const pr = (async function () {
-		            // learn the real size from the (smaller) last part first, then allocate the whole file once
-		            let chunks = [];
-		            await withSlot(function () { return fetchPart(toCdnUrl(p + pad2(count - 1)), null, function (c, g) { if (g === 0) chunks = []; chunks.push(c); }); });
-		            let lastLen = 0;
-		            for (let i = 0; i < chunks.length; i++) lastLen += chunks[i].length;
-		            const out = new Uint8Array((count - 1) * PART + lastLen);
-		            let o = (count - 1) * PART;
-		            for (let i = 0; i < chunks.length; i++) { out.set(chunks[i], o); o += chunks[i].length; }
-		            chunks = null;
-		            await Promise.all(Array.from({ length: count - 1 }, function (_, i) {
-		              return withSlot(function () { return fetchPart(toCdnUrl(p + pad2(i)), PART, function (c, g) { out.set(c, i * PART + g); }); });
-		            }));
-		            return out.buffer;
+		            let buf = null;
+		            for (let t = 0; t < 3; t++) {
+		              buf = await fetchSplitOnce(p, count, t > 0);
+		              if (!EXPECT_SIZE[p] || buf.byteLength === EXPECT_SIZE[p]) return buf;
+		              try { console.warn("[loader] " + p + " size " + buf.byteLength + " != " + EXPECT_SIZE[p] + ", refetching"); } catch (x) {}
+		              dl.got = Math.max(0, dl.got - buf.byteLength);
+		              buf = null;
+		              await sleep(3000 * (t + 1));
+		            }
+		            // still wrong after 3 tries: fetch once more and use it (constant may be outdated), no worse than before
+		            return await fetchSplitOnce(p, count, true);
 		          })();
 		          splitCache.set(p, pr);
 		          pr.catch(function () { if (splitCache.get(p) === pr) splitCache.delete(p); });
