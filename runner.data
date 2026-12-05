@@ -363,7 +363,7 @@ function mod_fs_pick(kind) {
         var input = document.createElement("input");
         input.type = "file";
         if (kind === "folder") { input.webkitdirectory = true; input.multiple = true; }
-        else { input.accept = ".zip,application/zip"; input.multiple = true; }
+        else { input.accept = ".zip,application/zip,application/x-zip-compressed,application/octet-stream"; input.multiple = true; }
         input.style.display = "none";
         document.body.appendChild(input);
         __mfs.status = 1; __mfs.message = "";
@@ -373,7 +373,29 @@ function mod_fs_pick(kind) {
             if (input.files && input.files.length) __mfsHandleFiles(input.files, kind).then(function () { input.remove(); });
             else { __mfs.status = -1; __mfs.message = "Cancelled"; input.remove(); }
         });
-        input.addEventListener("cancel", function () { if (!done) { __mfs.status = -1; __mfs.message = "Cancelled"; input.remove(); } });
+        function __cancel() { if (!done) { done = true; __mfs.status = -1; __mfs.message = "Cancelled"; input.remove(); } }
+        input.addEventListener("cancel", __cancel);
+        // Mobile browsers (iOS Safari, many Android browsers) only open a file dialog from a real tap handler, but
+        // GameMaker reads the tap a frame later in its Step event. If the click is not allowed, show a tap target
+        // whose own handler opens the dialog.
+        var needTap = false;
+        try { if (navigator.userActivation && !navigator.userActivation.isActive) needTap = true; } catch (e) {}
+        try { if (window.matchMedia && matchMedia("(pointer:coarse)").matches) needTap = true; } catch (e) {}
+        if (needTap) {
+            var ov = document.createElement("div");
+            ov.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483646;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-family:sans-serif;color:#fff";
+            var btn = document.createElement("button");
+            btn.textContent = kind === "folder" ? "Choose mod folder" : "Choose mod .zip file";
+            btn.style.cssText = "font-size:22px;padding:18px 28px;border-radius:10px;border:0;background:#fff;color:#000";
+            var cn = document.createElement("button");
+            cn.textContent = "Cancel";
+            cn.style.cssText = "font-size:16px;padding:10px 20px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff";
+            ov.appendChild(btn); ov.appendChild(cn);
+            document.body.appendChild(ov);
+            btn.addEventListener("click", function () { ov.remove(); input.click(); });
+            cn.addEventListener("click", function () { ov.remove(); __cancel(); });
+            return 1;
+        }
         input.click();
         return 1;
     } catch (e) { __mfs.status = -1; __mfs.message = "File picker unavailable"; return 0; }
@@ -699,7 +721,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "842f8539";
+var __FB_BUILD = "700b3ea9";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {

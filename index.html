@@ -829,7 +829,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": 53080256, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 49516608 : 53082560, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
