@@ -4,7 +4,7 @@ q+=R.total;z+=R.loaded;B++}q=Math.ceil(q*k.Uj/B);k.setStatus&&k.setStatus(`Downl
 q;this.audio=z}function p(v){if(!v)throw"Loading data file failed."+Error().stack;if(v.constructor.name!==ArrayBuffer.name)throw"bad input to processPackageData"+Error().stack;v=new Uint8Array(v);n.prototype.Di=v;v=a.files;for(var q=0;q<v.length;++q)n.prototype.xi[v[q].filename].onload();k.removeRunDependency("datafile_runner.data")}k.FS_createPath("/","assets",!0, !0);ModuleName().FS_createPath("/assets","texgroup_renders",!0, !0);ModuleName().FS_createPath("/assets","texgroup_conceptart",!0, !0);ModuleName().FS_createPath("/assets","cache",!0, !0);ModuleName().FS_createPath("/assets/cache","Default",!0, !0);ModuleName().FS_createPath("/assets/cache/Default","Audio",!0, !0);ModuleName().FS_createPath("/assets/cache/Default","TexturePageEntries",!0, !0);ModuleName().FS_createPath("/assets/cache/Default/TexturePageEntries","_2048_131",!0, !0);ModuleName().FS_createPath("/assets/cache/Default/TexturePageEntries","_2048_0",!0, !0);ModuleName().FS_createPath("/assets/cache/Default","TextureGroups",!0, !0);ModuleName().FS_createPath("/assets/cache/Default/TextureGroups","_2048_131",!0, !0);ModuleName().FS_createPath("/assets/cache/Default/TextureGroups","_2048_0",!0, !0);ModuleName().FS_createPath("/assets/cache/Default","Shader",!0, !0);ModuleName().FS_createPath("/assets/cache/Default","Sprite",!0, !0);ModuleName().FS_createPath("/assets","frickmods",!0, !0);ModuleName().FS_createPath("/assets","texgroup_buildingtextures",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbending",!0, !0);ModuleName().FS_createPath("/assets","texgroup_deathscreen",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbjumpscare",!0, !0);n.prototype={xi:{},open:function(v,q){this.name=q;this.xi[q]=this;k.addRunDependency(`fp ${this.name}`)},send:function(){},onload:function(){this.finish(this.Di.subarray(this.start,
 this.end))},finish:function(v){k.FS_createDataFile(this.name,null,v,!0,!0,!0);k.removeRunDependency(`fp ${this.name}`);this.xi[this.name]=null}};for(var r=a.files,u=0;u<r.length;++u)(new n(r[u].start,r[u].end,r[u].audio||0)).open("GET",r[u].filename);k.addRunDependency("datafile_runner.data");k.Lk||(k.Lk={});k.Lk["runner.data"]={Ul:!1};h?(p(h),h=null):g=p}"object"===typeof window?window.encodeURIComponent(window.location.pathname.toString().substring(0,window.location.pathname.toString().lastIndexOf("/"))+
 "/"):"undefined"===typeof process&&"undefined"!==typeof location&&encodeURIComponent(location.pathname.toString().substring(0,location.pathname.toString().lastIndexOf("/"))+"/");"function"!==typeof k.locateFilePackage||k.locateFile||(k.locateFile=k.locateFilePackage,l("warning: you defined Module.locateFilePackage, that has been renamed to Module.locateFile (using your locateFilePackage for now)"));var e=k.locateFile?k.locateFile("runner.data",""):"runner.data",f=a.remote_package_size,g=null,h=k.getPreloadedPackage?
-k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":280394,"audio":0},{"filename":"/assets/leveldata2.txt","start":280394,"end":443499,"audio":0},{"filename":"/assets/leveldata5.txt","start":443499,"end":635807,"audio":0},{"filename":"/assets/leveldata1.txt","start":635807,"end":728423,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":728423,"end":4507131,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4507131,"end":6656519,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6656519,"end":6815774,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6815774,"end":7020919,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7020919,"end":10952224,"audio":0}],"remote_package_size":10952224,"package_uuid":"76d20619-88de-4f48-867e-33907b5a408a"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
+k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":282530,"audio":0},{"filename":"/assets/leveldata2.txt","start":282530,"end":445635,"audio":0},{"filename":"/assets/leveldata5.txt","start":445635,"end":637943,"audio":0},{"filename":"/assets/leveldata1.txt","start":637943,"end":730559,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":730559,"end":4509267,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4509267,"end":6658655,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6658655,"end":6817910,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6817910,"end":7023055,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7023055,"end":10954360,"audio":0}],"remote_package_size":10954360,"package_uuid":"77c1bc3c-3753-42d6-a60a-dff72979e806"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
 this.triggerAdPrefix=function(a,b,c,d,e){var f=m(80),g=f+16,h=f+32,n=f+48,p=f+64;ba(f+0,a,16);ba(g,b,16);ba(h,c,16);ba(n,d,16);ba(p,e,16);return f};this.ModuleName=function(){return k};this.triggerAdPostfix=function(a){ca(a)};this.triggerPaymentPrefix=function(a){var b=m(16);ba(b,a,16);return b};this.triggerPaymentPostfix=function(a){ca(a)};var ea=null,fa=[],ha=null,ia=null,ja=null,ka=null,la=null;function ma(){ea&&("visible"===document.visibilityState?ea.resume():ea.suspend())}var na=void 0,oa=void 0;
 this.gx_set_default_unhandled_exception_handler=function(a,b){na=a;oa=b;hasJSExceptionHandler=function(){return!0};doJSExceptionHandler=function(c){na(JSON.parse(c),oa)}};var pa=void 0;this.OGX_startDRMCheck=function(){pa&&k.dynCall("v",pa)};var qa=void 0,ra=void 0,sa=void 0,ta=void 0;this.GM_pause=function(){qa&&k.dynCall("v",qa)};this.GM_unpause=function(){ra&&k.dynCall("v",ra)};this.GM_tick=function(){sa&&k.dynCall("vd",sa,[performance.now()])};
 this.GM_is_multiplayer=function(){return ta?k.dynCall("i",ta):0};var ua=void 0,wa=void 0;this.GM_get_view_status=function(){var a=void 0;if(ua){var b=k.dynCall("i",ua);a=b?x(w,b):"";a=JSON.parse(a);ca(b)}return a};this.GM_set_view_status=function(a){if(wa){a=JSON.stringify(a);var b=aa(a)+1,c=m(b);t(a,w,c,b);console.log("GM_set_view_status="+wa+", stringOnWasmHeap="+c+", argsAsJSON="+a);k.dynCall("vi",wa,[c])}};var xa=[],ya=!1,za=!1;
@@ -782,6 +782,13 @@ function __fbCrashSend(text, onDone) {
 }
 
 function __fbCrashScreen(text, sending) {
+    // A fullscreen canvas hides everything outside it and a locked pointer cannot click the buttons, so the
+    // crash text was invisible/unusable for players in fullscreen or first-person: release both first.
+    try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (x) {}
+    try {
+        var fse = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fse) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () {}); } }
+    } catch (x) {}
     try {
         var old = document.getElementById("fb-crash");
         if (old) old.remove();
@@ -845,6 +852,31 @@ function fb_crash_report(text) {
     }
     return 1;
 }
+
+// ===== player counter (anonymous) =====
+// One tiny ping per browser per UTC day, sent ~8 s after the game loads: a random id kept in localStorage (no IP,
+// no user agent stored), so the relay can count unique players without any per-session or per-crash spam.
+// Skipped for autotests (?fb_at) and when localStorage is unavailable (cannot dedupe -> do not send).
+(function () {
+    try {
+        if (/[?&]fb_at=/.test(location.search)) return;
+        setTimeout(function () {
+            try {
+                var day = new Date().toISOString().slice(0, 10);
+                if (localStorage.getItem("fb_ping_day") === day) return;
+                var id = localStorage.getItem("fb_pid");
+                if (!id) {
+                    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, "") :
+                        (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2));
+                    localStorage.setItem("fb_pid", id);
+                }
+                localStorage.setItem("fb_ping_day", day); // set first: a failing relay must not be retried every load
+                var build = (typeof __FB_BUILD !== "undefined" && __FB_BUILD) ? String(__FB_BUILD).slice(0, 24) : "?";
+                fetch(__FB_CRASH_RELAY + "/ping", { method: "POST", body: "FBPING " + id + " " + build, headers: { "Content-Type": "text/plain" }, keepalive: true }).catch(function () {});
+            } catch (x) {}
+        }, 8000);
+    } catch (x) {}
+})();
 
 // last game state pushed from GML (room / night / mode / fps), so wasm-level crash reports say where they happened
 var __fbCrashState = "";
@@ -942,7 +974,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "700b3ea9";
+var __FB_BUILD = "f574f8c6";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {

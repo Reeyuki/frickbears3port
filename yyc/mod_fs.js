@@ -476,6 +476,13 @@ function __fbCrashSend(text, onDone) {
 }
 
 function __fbCrashScreen(text, sending) {
+    // A fullscreen canvas hides everything outside it and a locked pointer cannot click the buttons, so the
+    // crash text was invisible/unusable for players in fullscreen or first-person: release both first.
+    try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (x) {}
+    try {
+        var fse = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fse) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () {}); } }
+    } catch (x) {}
     try {
         var old = document.getElementById("fb-crash");
         if (old) old.remove();
@@ -539,6 +546,31 @@ function fb_crash_report(text) {
     }
     return 1;
 }
+
+// ===== player counter (anonymous) =====
+// One tiny ping per browser per UTC day, sent ~8 s after the game loads: a random id kept in localStorage (no IP,
+// no user agent stored), so the relay can count unique players without any per-session or per-crash spam.
+// Skipped for autotests (?fb_at) and when localStorage is unavailable (cannot dedupe -> do not send).
+(function () {
+    try {
+        if (/[?&]fb_at=/.test(location.search)) return;
+        setTimeout(function () {
+            try {
+                var day = new Date().toISOString().slice(0, 10);
+                if (localStorage.getItem("fb_ping_day") === day) return;
+                var id = localStorage.getItem("fb_pid");
+                if (!id) {
+                    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, "") :
+                        (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2));
+                    localStorage.setItem("fb_pid", id);
+                }
+                localStorage.setItem("fb_ping_day", day); // set first: a failing relay must not be retried every load
+                var build = (typeof __FB_BUILD !== "undefined" && __FB_BUILD) ? String(__FB_BUILD).slice(0, 24) : "?";
+                fetch(__FB_CRASH_RELAY + "/ping", { method: "POST", body: "FBPING " + id + " " + build, headers: { "Content-Type": "text/plain" }, keepalive: true }).catch(function () {});
+            } catch (x) {}
+        }, 8000);
+    } catch (x) {}
+})();
 
 // last game state pushed from GML (room / night / mode / fps), so wasm-level crash reports say where they happened
 var __fbCrashState = "";
@@ -636,7 +668,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "700b3ea9-yyc";
+var __FB_BUILD = "f574f8c6-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
