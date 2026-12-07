@@ -14,6 +14,46 @@
   } catch (e) {}
 })();
 </script>
+<!-- FB-GL-GUARD -->
+<script>
+// 4 GB Chromebooks (and some GPU-blocklisted browsers) returned a null WebGL context for the runner's attributes, so
+// GL.currentContext.GLctx was undefined and the game died with "reading 'depthRange'" within seconds of loading.
+// Retry the request with progressively simpler attributes and fall back from webgl2 to webgl.
+(function () {
+  try {
+    var orig = HTMLCanvasElement.prototype.getContext;
+    var warned = false;
+    HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+      var ctx = orig.apply(this, arguments);
+      if (ctx || !/^(experimental-)?webgl2?$/.test(String(type))) return ctx;
+      var relaxed = [
+        Object.assign({}, attrs || {}, { failIfMajorPerformanceCaveat: false, powerPreference: "default" }),
+        Object.assign({}, attrs || {}, { failIfMajorPerformanceCaveat: false, powerPreference: "default", antialias: false, desynchronized: false, preserveDrawingBuffer: false }),
+        { failIfMajorPerformanceCaveat: false }
+      ];
+      // do NOT fall back from webgl2 to webgl: the runner (ce()) rejects a WebGLRenderingContext for "webgl2" (returns null, then
+      // GLctx is undefined -> "reading 'depthRange'"), and a webgl context on the canvas blocks any later webgl2 request.
+      var types = [String(type)];
+      window.__fbGlFail = (window.__fbGlFail || 0) + 1;
+      for (var t = 0; t < types.length; t++) for (var i = 0; i < relaxed.length; i++) {
+        try { ctx = orig.call(this, types[t], relaxed[i]); } catch (e) { ctx = null; }
+        if (ctx) { try { console.warn("[gl-guard] context created with " + types[t] + " attempt " + (i + 1)); } catch (e) {} return ctx; }
+      }
+      if (!warned) {
+        warned = true;
+        try { console.error("[gl-guard] WebGL unavailable"); } catch (e) {}
+        window.addEventListener("DOMContentLoaded", function () {
+          var d = document.createElement("div");
+          d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#300;color:#fff;font:14px sans-serif;padding:10px 14px;text-align:center";
+          d.textContent = "Your browser could not start WebGL 2, which the game needs. Turn on hardware acceleration in the browser settings (check chrome://gpu), update your graphics drivers/browser, close other tabs, then reload.";
+          document.body.appendChild(d);
+        });
+      }
+      return ctx;
+    };
+  } catch (e) {}
+})();
+</script>
 <!-- FB-START-OVERLAY -->
 <script>
 (function () {
@@ -829,7 +869,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 49516608 : 53082560, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 53083840 : 53083200, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
@@ -847,10 +887,17 @@
 		          }));
 		          return out.buffer;
 		        };
+		        // iPhones and <=4 GB devices ran out of memory in the first seconds (wasm heap could not grow 4-16 MB while ~330 MB of
+		        // music/voice buffers were being downloaded in parallel): there, only game.unx is prefetched and the big audio files are
+		        // downloaded one at a time, when the game asks for them.
+		        const LOWMEM = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+		        let lowGate = Promise.resolve();
 		        const fetchSplitArrayBuffer = function (path, count) {
 		          const p = normalizePath(path);
 		          if (splitCache.has(p)) return splitCache.get(p);
+		          const gate = LOWMEM && p !== "game.unx" ? lowGate : Promise.resolve();
 		          const pr = (async function () {
+		            await gate;
 		            let buf = null;
 		            for (let t = 0; t < 3; t++) {
 		              buf = await fetchSplitOnce(p, count, t > 0);
@@ -864,6 +911,7 @@
 		            return await fetchSplitOnce(p, count, true);
 		          })();
 		          splitCache.set(p, pr);
+		          if (LOWMEM && p !== "game.unx") lowGate = pr.then(function () {}, function () {});
 		          pr.catch(function () { if (splitCache.get(p) === pr) splitCache.delete(p); });
 		          return pr;
 		        };
@@ -873,7 +921,7 @@
 		          splitCache.delete(normalizePath(path));
 		          return pr;
 		        };
-		        window.__SPLIT_PREFETCH__ = Promise.all(SPLIT_SPEC.map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
+		        window.__SPLIT_PREFETCH__ = Promise.all((LOWMEM ? SPLIT_SPEC.slice(0, 1) : SPLIT_SPEC).map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
 		        // Safari aborts fetches while the tab is hidden / offline: wait until visible, retry up to 20 times
 		        const waitVisible = function () {
 		          return new Promise(function (res) {
@@ -1483,11 +1531,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "be1ba9c2dfae2bfe64471d5f5952133c" : "fbd21da3112e06c73d553c9f382c00d3",
+        return [ window.__FB_YYC__ ? "be1ba9c2dfae2bfe64471d5f5952133c" : "735372b225d03f0eb8f7c28215d4b415",
 window.__FB_YYC__ ? "4614e3741ab57496afbbbbac1a7d2fc0" : "8a63a9bae1c85aa83f3140e38e7d655d",
 window.__FB_YYC__ ? "cd865069415ae9abb99f04441657ce12" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "b2814ad8c16f2300dfe5dc30ec95f408" : "49c65c6d7f2298815ac3f80e15b17192",
+window.__FB_YYC__ ? "b2814ad8c16f2300dfe5dc30ec95f408" : "649dbffe0628abdd4869c99c59cd88a5",
 "42304bea0b48e82905ef34b9097222f1",
 "77416c55f0b0f440dba26fb3d0a2f6f2",
 "2bc5afbda8c38dda1edf4e002e8e6366",
@@ -2511,10 +2559,12 @@ document.getElementById("fbStart").addEventListener("click", function () {
 #fbTouch .strip .b{border-radius:14px;font-size:max(12px,calc(var(--u)*.26))}
 #fbTouch .strip .b[data-t]{--ar:250,204,21;font-size:12px}
 #fbTouch .strip .b[data-k=BACK],#fbTouch .strip .b[data-k=ENTER]{--ar:96,165,250}
-#fbTouchTgl{position:fixed;z-index:9001;left:calc(env(safe-area-inset-left) + 4px);top:calc(env(safe-area-inset-top) + 4px);padding:3px 8px;border-radius:999px;
+#fbTouchTgl{position:fixed;z-index:9001;left:calc(env(safe-area-inset-left) + 104px);bottom:calc(env(safe-area-inset-bottom) + 6px);padding:3px 8px;border-radius:999px;
   font:600 10px/1 system-ui,-apple-system,sans-serif;color:#fff;background:rgba(18,18,26,.55);border:1px solid rgba(255,255,255,.3);letter-spacing:.5px;
   opacity:.28;cursor:pointer;display:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #fbTouchTgl:hover,#fbTouchTgl.on{opacity:.85}
+#fbTouch.hidepad .pad,#fbTouch.hidepad .acts{display:none}
+#fbTouch .b[data-k=RC].lk{outline:2px solid #f87171;outline-offset:-2px;background:rgba(248,113,113,.35)}
 #fbTouchTgl.show{display:block}
 @media (max-height:360px){#fbTouch{--u:calc(clamp(50px,min(9vw,13vh),60px)*var(--s))}}
 </style>
@@ -2533,7 +2583,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
     <div class="b" data-k="X"><svg class="ic" viewBox="0 0 24 24"><g class="f"><path d="M12 12C10.5 8 11 3 14.5 3 17 3 17.5 6 15.5 8 14.5 9 13.2 10.8 12 12z"/><path transform="rotate(120 12 12)" d="M12 12C10.5 8 11 3 14.5 3 17 3 17.5 6 15.5 8 14.5 9 13.2 10.8 12 12z"/><path transform="rotate(240 12 12)" d="M12 12C10.5 8 11 3 14.5 3 17 3 17.5 6 15.5 8 14.5 9 13.2 10.8 12 12z"/></g></svg><small>X</small></div>
   </div>
   <div class="top">
-    <div class="b" data-k="RC" title="Right click"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M6 11h12M12 3v8"/><path class="f" d="M12 3a6 6 0 0 1 6 6v2h-6z"/></svg></div>
+    <div class="b" data-k="RC" title="Right click"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M6 11h12M12 3v8"/><path class="f" d="M12 3a6 6 0 0 1 6 6v2h-6z"/></svg><small class="rcl">LEFT</small></div>
     <div class="b" data-k="CTRL" title="Hold to skip text, double tap to latch"><svg class="ic" viewBox="0 0 24 24"><path class="f" d="M4 5l8 7-8 7zM12 5l8 7-8 7z"/></svg><small>Skip</small></div>
     <div class="b" data-t="more"><svg class="ic" viewBox="0 0 24 24"><circle class="f" cx="5" cy="12" r="2"/><circle class="f" cx="12" cy="12" r="2"/><circle class="f" cx="19" cy="12" r="2"/></svg></div>
     <div class="b" data-k="ESC"><svg class="ic" viewBox="0 0 24 24"><path class="f" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></div>
@@ -2544,7 +2594,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
     <div class="b" data-k="Q">Q</div><div class="b" data-k="E">E</div><div class="b" data-k="R">R</div>
     <div class="b" data-k="BACK" title="Backspace"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5h11v14H9L3 12z"/><path d="M12 9l5 6M17 9l-5 6"/></svg></div>
     <div class="b" data-k="ENTER" title="Enter"><svg class="ic" viewBox="0 0 24 24"><path d="M20 5v7a2 2 0 0 1-2 2H5M9 10l-4 4 4 4"/></svg></div>
-    <div class="b" data-t="op"></div><div class="b" data-t="sz"></div>
+    <div class="b" data-t="op"></div><div class="b" data-t="sz"></div><div class="b" data-t="hide">HIDE</div>
   </div>
 </div>
 <div id="fbTouchTgl" title="Toggle on-screen touch controls">Touch controls: off</div>
@@ -2559,6 +2609,8 @@ document.getElementById("fbStart").addEventListener("click", function () {
   var strip = document.getElementById("fbTouchStrip");
   var held = {};   // key name -> count of pointers holding it
   var OPS = [.45, .65, .85, 1], SZS = [.85, 1, 1.2], op = .8, sz = 1, lp = null, latched = false, lastDown = 0;
+  function rcLabel() { var l = rcB.querySelector(".rcl"); if (l) l.textContent = rcMode ? "RIGHT" : "LEFT"; }
+  var rcMode = false, rcDown = 0, rcTimer = 0, rcB = root.querySelector("[data-k=RC]"), hideB = strip.querySelector("[data-t=hide]");
   var opB = strip.querySelector("[data-t=op]"), szB = strip.querySelector("[data-t=sz]"), skipB = root.querySelector("[data-k=CTRL]");
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -2617,8 +2669,15 @@ document.getElementById("fbStart").addEventListener("click", function () {
       try { navigator.vibrate && navigator.vibrate(7); } catch (x) {}
       if (tool === "more") { strip.classList.toggle("open"); return; }
       if (tool === "op") { op = cycle(OPS, op); lsSet("fb_touch_op", op); look(); return; }
+      if (tool === "hide") { root.classList.toggle("hidepad"); hideB.textContent = root.classList.contains("hidepad") ? "SHOW" : "HIDE"; return; }
       if (tool === "sz") { sz = cycle(SZS, sz); lsSet("fb_touch_sz", sz); look(); return; }
       skip = false;
+      if (k === "RC") {   // quick tap latches flag mode, holding 0.3 s keeps the old hold-to-right-click
+        if (rcMode) { rcMode = false; rcB.classList.remove("lk"); rcLabel(); rcDown = -1; return; }
+        rcDown = Date.now();
+        rcTimer = setTimeout(function () { rcTimer = 0; rcDown = 0; press(k); }, 300);
+        return;
+      }
       if (k === "CTRL") {
         var now = Date.now();
         if (latched) { latched = false; skip = true; el.classList.remove("lk"); return; }   // tap again: up releases the latch hold
@@ -2632,6 +2691,10 @@ document.getElementById("fbStart").addEventListener("click", function () {
       if (!ids[e.pointerId]) return;
       delete ids[e.pointerId];
       if (!Object.keys(ids).length) el.classList.remove("d");
+      if (k === "RC") {
+        if (rcTimer) { clearTimeout(rcTimer); rcTimer = 0; if (rcDown > 0) { rcMode = true; rcB.classList.add("lk"); rcLabel(); } rcDown = 0; return; }
+        if (rcDown === -1) { rcDown = 0; return; }
+      }
       if (!tool) release(k);
     }
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", up);
@@ -2642,6 +2705,22 @@ document.getElementById("fbStart").addEventListener("click", function () {
   window.addEventListener("pointerdown", track, { passive: true, capture: true });
   window.addEventListener("pointermove", track, { passive: true, capture: true });
   window.addEventListener("contextmenu", function (e) { if (T.on) e.preventDefault(); }, true);
+
+  // flag mode (tap the mouse button once): the next taps on the game are sent as right clicks (Fredsweeper flags)
+  function rcTarget(e) { return !(e.target && e.target.closest && e.target.closest("#fbTouch,#fbTouchTgl")); }
+  function rcFire(type, x, y) {
+    var cv = cvEl() || document.body;
+    cv.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 2, buttons: type === "mousedown" ? 2 : 0, clientX: x, clientY: y }));
+  }
+  ["touchstart", "touchmove", "touchend", "touchcancel", "pointerdown", "pointermove", "pointerup", "mousedown", "mouseup", "click"].forEach(function (n) {
+    window.addEventListener(n, function (e) {
+      if (!T.on || !rcMode || !rcTarget(e)) return;
+      var pt = e.changedTouches ? e.changedTouches[0] : e;
+      if (n === "touchstart") { lp = [pt.clientX, pt.clientY]; rcFire("mousemove", pt.clientX, pt.clientY); rcFire("mousedown", pt.clientX, pt.clientY); }
+      if (n === "touchend") { rcFire("mouseup", pt.clientX, pt.clientY); }
+      if (e.isTrusted) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }
+    }, { capture: true, passive: false });
+  });
 
   // drag on the game canvas = look around in freeroam (the game reads it through mod_fs fb_touch_dx/dy)
   var last = {};
@@ -2663,7 +2742,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
     T.on = !!on; T.dx = T.dy = 0;
     root.classList.toggle("on", T.on); tgl.classList.toggle("on", T.on);
     tgl.textContent = "Touch controls: " + (T.on ? "on" : "off");
-    if (!T.on) { releaseAll(); strip.classList.remove("open"); }
+    if (!T.on) { releaseAll(); strip.classList.remove("open"); rcMode = false; rcB.classList.remove("lk"); rcLabel(); }
     if (save) setPref(T.on ? "on" : "off");
   }
   tgl.addEventListener("click", function (e) { e.stopPropagation(); apply(!T.on, true); });

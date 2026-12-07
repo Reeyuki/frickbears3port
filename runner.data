@@ -540,6 +540,16 @@ var __fbCrash = { sent: {}, shown: false };
 function __fbCrashAllowSend(key) {
     if (__fbCrash.sent[key]) return false;
     __fbCrash.sent[key] = true;
+    // the same crash (first report line) is sent once per browser per UTC day: a player reloading into the same crash
+    // produced 16-32 identical reports a day (2 iPhones and 1 Chromebook were 67 of 142 reports in 3 days)
+    try {
+        var day = new Date().toISOString().slice(0, 10), kk = String(key).split("\n").slice(0, 3).join("|").replace(/\d+/g, "N").slice(0, 160);
+        var seen = JSON.parse(localStorage.getItem("fb_crash_days") || "{}");
+        if (seen.d !== day) seen = { d: day };
+        if (seen[kk]) return false;
+        seen[kk] = 1;
+        localStorage.setItem("fb_crash_days", JSON.stringify(seen));
+    } catch (x) {}
     // at most 60 reports per hour per browser, so a crash loop can't flood the channel
     try {
         var now = Date.now(), log = JSON.parse(localStorage.getItem("fb_crash_log") || "[]");
@@ -620,6 +630,17 @@ function fb_crash_report(text) {
     var key = text.split("\n").slice(0, 3).join("\n");
     var send = __fbCrashAllowSend(key);
     __fbCrashScreen(text, send);
+    if (/Memory allocation failed|out of memory|memory access out of bounds/i.test(text)) {
+        try {
+            var st0 = document.getElementById("fb-crash-status");
+            if (st0 && st0.parentNode) {
+                var hint = document.createElement("div");
+                hint.style.cssText = "margin:6px 0;color:#ffd27a";
+                hint.textContent = "The device ran out of memory. Close other tabs/apps and reload; on iPhone/iPad, reload the page in Safari (not inside another app) and avoid Private mode.";
+                st0.parentNode.insertBefore(hint, st0);
+            }
+        } catch (x) {}
+    }
     if (send) __fbCrashSend(text, function (ok) {
         var st = document.getElementById("fb-crash-status");
         if (st) st.textContent = ok ? "The error was sent to the developer automatically. Thanks! You can also post it on GitHub with what you were doing."
@@ -739,9 +760,19 @@ try {
         return __oxo.apply(this, arguments);
     };
 } catch (x) {}
+// WebGL support probe on a throwaway canvas (what the browser offers, GPU renderer), only run when a report is built
+function __fbGlProbe() {
+    try {
+        var c = document.createElement("canvas"), r = "";
+        var g2 = c.getContext("webgl2");
+        var g = g2 || document.createElement("canvas").getContext("webgl");
+        if (g) { var e = g.getExtension("WEBGL_debug_renderer_info"); r = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)).slice(0, 80) : "?"; }
+        return "gl: webgl2=" + !!g2 + " webgl=" + !!g + (r ? " renderer=" + r : "") + (window.__fbGlFail ? " ctxFail=" + window.__fbGlFail : "");
+    } catch (x) { return "gl: probe failed"; }
+}
 function __fbDiag() {
     try {
-        var o = "\n--- diagnostics ---\nheap now: " + __fbHeapMB() + "\nuptime: " + Math.round(performance.now() / 1000) + "s";
+        var o = "\n--- diagnostics ---\nheap now: " + __fbHeapMB() + "\nuptime: " + Math.round(performance.now() / 1000) + "s\n" + __fbGlProbe();
         if (__fbSamples.length) o += "\nsamples (gml counters + heap):\n  " + __fbSamples.join("\n  ");
         if (__fbCrumbs.length) o += "\nbreadcrumbs (oldest first):\n  " + __fbCrumbs.join("\n  ");
         if (__fbEvents.length) o += "\npage events:\n  " + __fbEvents.join("\n  ");
@@ -753,7 +784,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "f574f8c6";
+var __FB_BUILD = "461f5594";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -782,6 +813,17 @@ try {
         var s = String(msg || "") + (err && err.stack ? "\n" + err.stack : "");
         var isWasm = (typeof WebAssembly !== "undefined" && err instanceof WebAssembly.RuntimeError) ||
             /abort\(|Aborted|out of memory|unreachable|memory access out of bounds|RangeError: Maximum call stack/i.test(s);
+        // wasm never loaded (old browser): tell the player instead of reporting a crash
+        if (/CompileError|doesn't parse|unexpected section|WebAssembly\.instantiate/i.test(s) && /Aborted|failed to asynchronously prepare wasm/i.test(s)) {
+            try { if (!document.getElementById("fb-old-browser")) { var ob = document.createElement("div"); ob.id = "fb-old-browser"; ob.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000;color:#fff;font:16px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"; ob.textContent = "This game needs a newer browser (WebAssembly exceptions). Please update Chrome, Edge, Firefox or Safari and reload."; document.body.appendChild(ob); } } catch (x) {}
+            return;
+        }
+        // GL context unavailable/lost at startup: noisy duplicate, already visible in page events
+        if (/reading 'depthRange'/.test(s)) {
+            __fbEvt("depthRange TypeError (GL context missing)");
+            // one report per browser per day (with the gl probe line), not one per reload
+            try { var gd = new Date().toISOString().slice(0, 10); if (localStorage.getItem("fb_gl_rep") === gd) return; localStorage.setItem("fb_gl_rep", gd); } catch (x) { return; }
+        }
         if (!isWasm) {
             // any other uncaught JS error (TypeError etc.); skip browser noise
             if (/ResizeObserver loop|^Script error\.?$|^\s*$|[Pp]ointer ?lock|requestPointerLock|audio device|Context is closed|AudioDestinationNode|^Load failed$/i.test(String(msg || ""))) return;
