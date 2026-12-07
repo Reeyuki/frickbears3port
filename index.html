@@ -869,7 +869,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 53083840 : 53083200, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 53083840 : 49516736, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
@@ -1531,11 +1531,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "be1ba9c2dfae2bfe64471d5f5952133c" : "735372b225d03f0eb8f7c28215d4b415",
-window.__FB_YYC__ ? "4614e3741ab57496afbbbbac1a7d2fc0" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "cd865069415ae9abb99f04441657ce12" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "e13ac9799cdd4ac8a771643aad896cef" : "735372b225d03f0eb8f7c28215d4b415",
+window.__FB_YYC__ ? "f0163b1450fb606f8b8bed2e228601b8" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "87824854447dc3dbd20b4dfb059990f4" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "b2814ad8c16f2300dfe5dc30ec95f408" : "649dbffe0628abdd4869c99c59cd88a5",
+window.__FB_YYC__ ? "5c6fa4ce0db7f021dfbe99bf2739d2e5" : "649dbffe0628abdd4869c99c59cd88a5",
 "42304bea0b48e82905ef34b9097222f1",
 "77416c55f0b0f440dba26fb3d0a2f6f2",
 "2bc5afbda8c38dda1edf4e002e8e6366",
