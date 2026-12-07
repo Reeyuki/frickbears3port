@@ -699,7 +699,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "84a8e0b5-yyc";
+var __FB_BUILD = "b139fc6f-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {

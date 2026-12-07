@@ -869,7 +869,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 53083840 : 49516736, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 53086272 : 49517120, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
@@ -1531,11 +1531,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "e13ac9799cdd4ac8a771643aad896cef" : "735372b225d03f0eb8f7c28215d4b415",
-window.__FB_YYC__ ? "f0163b1450fb606f8b8bed2e228601b8" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "87824854447dc3dbd20b4dfb059990f4" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "f2eb64812860b7262d9e27bbcac57c15" : "735372b225d03f0eb8f7c28215d4b415",
+window.__FB_YYC__ ? "42537a9437e32b3081959d2ee7d99209" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "bc96e87e9a14642ef4903f8f21776a31" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "5c6fa4ce0db7f021dfbe99bf2739d2e5" : "649dbffe0628abdd4869c99c59cd88a5",
+window.__FB_YYC__ ? "7baa3aaa0b357524933ce548c31496ca" : "649dbffe0628abdd4869c99c59cd88a5",
 "42304bea0b48e82905ef34b9097222f1",
 "77416c55f0b0f440dba26fb3d0a2f6f2",
 "2bc5afbda8c38dda1edf4e002e8e6366",
@@ -2759,6 +2759,527 @@ document.getElementById("fbStart").addEventListener("click", function () {
   }
   // wait until the "Click to start" overlay is gone so the buttons do not sit on top of it
   var iv = setInterval(function () { if (!document.getElementById("fbStart")) { clearInterval(iv); boot(); } }, 150);
+})();
+</script>
+<script>
+/* FB-PATCH-NOTES: optional patch notes + click guide overlay (player can switch the auto-popup off) */
+(function () {
+  var NOTES_VERSION = "2026-12-08";
+  var NOTES = [
+    { date: "8 Dec 2026", title: "Save editor and graphics", items: [
+      "New Save data editor (button at the bottom left and on the version chooser): view and edit your save, export a backup file and import it again. Works with the in-game Export Save file.",
+      "More graphics quality options in the video settings.",
+      "Potato mode can now switch itself on when the game runs slowly on your device (can be turned off in the video settings)."] },
+    { date: "7 Dec 2026", title: "Stability update", items: [
+      "Fixed a black or broken game on some Chromebooks and older graphics cards: the game now tells you to turn on hardware acceleration instead of crashing.",
+      "Old browsers (old Safari / Chrome) now see a clear \"please update your browser\" message instead of a crash screen.",
+      "iPhones and iPads that run out of memory now get a hint to close other tabs.",
+      "Fixed crashes in the Maze minigame start-up, the 3D sign textures, and Extras screens with broken skin data."] },
+    { date: "5 Dec 2026", title: "Mobile and gameplay fixes", items: [
+      "Mobile Fredsweeper: tap the right-click button once to latch right-click mode so you can place flags. A HIDE button hides the touch pad when it blocks a square.",
+      "The Touch controls toggle moved next to \"Change version\" at the bottom.",
+      "Foxy no longer hits once and disappears when you are not watching the cameras (he keeps running at your door).",
+      "Flashlight now hits where you aim (hit centre fix), including Freddle.",
+      "The mod picker works on mobile, moving platforms carry the player, and the Endless midnight cutscene is fixed.",
+      "The crash screen now leaves fullscreen so you can copy the error."] },
+    { date: "3 Dec 2026", title: "Controls and polish", items: [
+      "Control settings fixed for old saves (no more maze crash on ChromeOS).",
+      "Shop icons, Angel cutscene and night-clear screen crash guards.",
+      "The game now pauses only when you leave the tab, and no longer gets stuck paused on iPhone."] },
+    { date: "2 Dec 2026", title: "Loading and stability", items: [
+      "Faster, more reliable loading with automatic retries and a progress bar. Uses much less memory on 4 GB devices.",
+      "Fixed crashes with Phony, Archie, Angel scenes and some audio on Safari / iOS."] },
+    { date: "1 Dec 2026", title: "Mobile support", items: [
+      "Touch controls for phones and tablets (auto-detected, can be toggled).",
+      "Ultra Potato mode for weak devices.",
+      "Fixed shop item overlap, clocks and pointer lock issues."] },
+    { date: "28 - 30 Nov 2026", title: "Version chooser and crash fixes", items: [
+      "New version chooser: Latest (stable), Latest (faster, experimental) or Classic (the game before the 4 Layers Down update).",
+      "Automatic bug reporter: if the game crashes you get a crash screen with Copy error, Report on GitHub and Reload buttons.",
+      "Fixed crashes in the Custom Night menu after a challenge, Extras > Bosses, the Endless shop and Endless game-over screen.",
+      "Fixed crashes with empty summoner lists, skin IDs 87 and above, and text boxes.",
+      "Mod and office names now load correctly in the web version, and a page error on load is fixed."] },
+    { date: "20 - 25 Nov 2026", title: "Speed and lag", items: [
+      "Less lag in the office: smarter drawing order and fewer wasted redraws.",
+      "Mouse clicks on 3D targets (cupcakes, wolf discs, candy) are more accurate.",
+      "Fixed the door growl sound.",
+      "Added an F8 performance overlay and Dev Toolkit for testing."] },
+    { date: "29 Oct - 4 Nov 2026", title: "Web port launch", items: [
+      "Browser version of the 4 Layers Down update: saves are kept in your browser storage.",
+      "Mouse look works in the browser through pointer lock.",
+      "Fixed audio problems and several menu / UI layout bugs."] }
+  ];
+  var GUIDE = [
+    ["Toy Chica", "Everything except the front-window cupcake works as normal. For the front-window cupcake, click the blueprint image of Freddy to get rid of it."],
+    ["Scrapetrap and Blank", "Their roles are swapped. To deal with Doodle, click the computer, and the same for the trap. For a more precise click on Blank, click the keyboard."],
+    ["Vlad and Clara (and the TV in general)", "Click the grey shade of the wall below where the TV is."],
+    ["Happy Frog", "To click the pad, click the middle of the right window."],
+    ["Mimic", "To use the Mimic remote, click the middle area dividing the two windows."],
+    ["Dreadbear", "Works normally until you add Bon; then the bowl stays in the same place and is not in his hand when you pick it up from the left side."],
+    ["Bon", "To electrocute him, click the dial that shows how many times you can electrocute him."],
+    ["Window animatronics", "When the window opens, click the area where the handle is, or just below it."],
+    ["Plushies in all bosses, Captain Cobalt, Wariobabs, Ignited Freddy and Phony boss", "Move your light around different areas. It is fairly random: go from below them, to on them, then higher up."],
+    ["The Regent", "Click above the signs, the hitboxes were moved there."],
+    ["Twisted Wolf", "See the hitbox image in the screenshots below."]
+  ];
+  var SHOTS = [
+    "87a24fc4-3107-4420-9586-0eef65fdca3f", "a1be1dfb-926d-404b-a6ce-99d8d3e897d5", "06cc33a0-456e-4b66-90e9-749e4656874a",
+    "e44e7f62-b19a-48a8-a37c-74712b8d6cc8", "63205641-6319-470f-a2b0-af7a7e6713c8", "993a3f7a-b9e7-4a9b-889b-bb77ed73748b",
+    "f382583a-f13c-40ea-bb21-0e785d04c1d6", "f7189f9f-0b41-47c0-aba3-8f5db110b07c"];
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function el(tag, props, kids) {
+    var n = document.createElement(tag), k;
+    for (k in props || {}) { if (k === "style") n.style.cssText = props[k]; else if (k === "text") n.textContent = props[k]; else n.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+  var css = document.createElement("style");
+  css.textContent =
+    "#fbNotes{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);font-family:system-ui,sans-serif}"
+    + "#fbNotes.open{display:flex}"
+    + "#fbNotes .box{position:relative;box-sizing:border-box;width:min(760px,94vw);max-height:85vh;display:flex;flex-direction:column;background:#15121f;border:2px solid #3a3550;border-radius:14px;color:#eee}"
+    + "#fbNotes .tabs{display:flex;gap:6px;padding:12px 44px 0 14px}"
+    + "#fbNotes .tabs button{font:inherit;font-size:14px;color:#ccc;background:#201b30;border:1px solid #3a3550;border-bottom:0;border-radius:8px 8px 0 0;padding:7px 14px;cursor:pointer;min-height:32px}"
+    + "#fbNotes .tabs button.on{background:#2c2548;color:#fff;border-color:#8f7bff}"
+    + "#fbNotes .body{overflow:auto;padding:14px 18px;font-size:14px;line-height:1.45;border-top:1px solid #3a3550}"
+    + "#fbNotes h3{margin:14px 0 4px;font-size:16px;color:#cfc6ff}#fbNotes h3:first-child{margin-top:0}"
+    + "#fbNotes h3 small{color:#9a98a8;font-weight:400;font-size:12px;margin-left:8px}"
+    + "#fbNotes ul{margin:4px 0 0;padding-left:20px}#fbNotes li{margin:3px 0}"
+    + "#fbNotes a{color:#9fb4ff}#fbNotes .note{color:#aaa8ba;font-style:italic;margin:6px 0 10px}"
+    + "#fbNotes .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid #3a3550;font-size:13px;color:#bbb}"
+    + "#fbNotes .foot label{display:flex;gap:7px;align-items:center;cursor:pointer}"
+    + "#fbNotes .x{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#ccc;font-size:22px;cursor:pointer}"
+    + "#fbNotes .x:hover{background:#2c2548}"
+    + "#fbNotes details{margin-top:12px}#fbNotes summary{cursor:pointer;color:#cfc6ff}"
+    + "#fbNotesLnk,#fbNotesBtn{font:12px sans-serif;color:#ccc;background:rgba(0,0,0,.5);padding:5px 8px;border-radius:4px;cursor:pointer;border:0;opacity:.5;min-height:28px;box-sizing:border-box}"
+    + "#fbNotesLnk{position:fixed;left:110px;bottom:6px;z-index:2147483646}"
+    + "#fbNotesLnk:hover,#fbNotesBtn:hover{opacity:1}"
+    + "#fbPick #fbNotesBtn{align-self:center;width:auto;min-height:34px;display:block;font-size:14px;background:#201b30;border:1px solid #3a3550;opacity:.85;padding:6px 14px;border-radius:8px;transform:none}";
+  document.head.appendChild(css);
+
+  var modal, bodyEl, tabN, tabG, shotsDone = false, lastFocus = null;
+  function renderNotes() {
+    bodyEl.textContent = "";
+    NOTES.forEach(function (n) {
+      bodyEl.appendChild(el("h3", { text: n.title }, [el("small", { text: n.date })]));
+      bodyEl.appendChild(el("ul", {}, n.items.map(function (t) { return el("li", { text: t }); })));
+    });
+  }
+  function renderGuide() {
+    bodyEl.textContent = "";
+    bodyEl.appendChild(el("h3", { text: "Clickable animatronics guide" }));
+    var credit = el("p", { style: "margin:4px 0" });
+    credit.appendChild(document.createTextNode("Written by jeremiahgalicia22-cpu (GitHub), thank you! Original post: "));
+    credit.appendChild(el("a", { href: "https://github.com/Reeyuki/frickbears3port/issues/39", target: "_blank", rel: "noopener noreferrer", text: "issue #39" }));
+    bodyEl.appendChild(credit);
+    bodyEl.appendChild(el("p", { "class": "note", text: "Hitboxes are known to be off in places; a fix is planned." }));
+    bodyEl.appendChild(el("ul", {}, GUIDE.map(function (g) { return el("li", {}, [el("b", { text: g[0] + ": " }), document.createTextNode(g[1])]); })));
+    var det = el("details", {}, [el("summary", { text: "Show screenshots from the guide" })]);
+    det.addEventListener("toggle", function () {
+      if (!det.open || shotsDone) return;
+      shotsDone = true;
+      SHOTS.forEach(function (id, i) {
+        det.appendChild(el("img", { loading: "lazy", alt: "Guide screenshot " + (i + 1), referrerpolicy: "no-referrer",
+          src: "https://github.com/user-attachments/assets/" + id, style: "display:block;max-width:100%;border-radius:8px;margin:8px 0" }));
+      });
+    });
+    bodyEl.appendChild(det);
+    bodyEl.appendChild(el("p", { "class": "note", text: "Hope this helps everyone have fun and go frick those bears <3 (from the author)" }));
+  }
+  function show(tab) {
+    tabN.className = tab === "n" ? "on" : ""; tabG.className = tab === "g" ? "on" : "";
+    tabN.setAttribute("aria-selected", tab === "n"); tabG.setAttribute("aria-selected", tab === "g");
+    if (tab === "n") renderNotes(); else renderGuide();
+    bodyEl.scrollTop = 0;
+  }
+  function close() {
+    if (!modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    lsSet("fb_notes_seen", NOTES_VERSION);
+    var c = document.querySelector("canvas");
+    try { (lastFocus && document.contains(lastFocus) ? lastFocus : c) && (lastFocus && document.contains(lastFocus) ? lastFocus : c).focus(); } catch (e) {}
+  }
+  function open(tab) {
+    build();
+    lastFocus = document.activeElement;
+    show(tab || "n");
+    modal.classList.add("open");
+    lsSet("fb_notes_seen", NOTES_VERSION);
+    modal.querySelector(".x").focus();
+  }
+  function build() {
+    if (modal) return;
+    tabN = el("button", { type: "button", role: "tab", text: "Patch notes" });
+    tabG = el("button", { type: "button", role: "tab", text: "Click guide" });
+    tabN.onclick = function () { show("n"); }; tabG.onclick = function () { show("g"); };
+    bodyEl = el("div", { "class": "body" });
+    var chk = el("input", { type: "checkbox", id: "fbNotesAuto" });
+    chk.checked = lsGet("fb_notes_auto") !== "0";
+    chk.onchange = function () { lsSet("fb_notes_auto", chk.checked ? "1" : "0"); };
+    var foot = el("div", { "class": "foot" }, [
+      el("label", {}, [chk, document.createTextNode("Show patch notes when there is a new update")]),
+      el("span", { text: "Esc to close" })]);
+    var x = el("button", { type: "button", "class": "x", "aria-label": "Close", text: "×" });
+    x.onclick = close;
+    var box = el("div", { "class": "box" }, [x, el("div", { "class": "tabs", role: "tablist" }, [tabN, tabG]), bodyEl, foot]);
+    modal = el("div", { id: "fbNotes", role: "dialog", "aria-modal": "true", "aria-label": "Patch notes and guide" }, [box]);
+    modal.addEventListener("mousedown", function (e) { if (e.target === modal) close(); });
+    ["keydown", "keyup", "keypress"].forEach(function (t) {
+      modal.addEventListener(t, function (e) { e.stopPropagation(); if (t === "keydown" && e.key === "Escape") close(); });
+    });
+    document.body.appendChild(modal);
+  }
+
+  function init() {
+    var lnk = el("button", { id: "fbNotesLnk", type: "button", text: "Patch notes", title: "Patch notes and click guide" });
+    lnk.onclick = function () { open("n"); };
+    document.body.appendChild(lnk);
+    // sit to the right of "Change version" and the touch toggle, wherever they end up
+    var n = 0, iv = setInterval(function () {
+      var right = 0, nodes = document.querySelectorAll("a, #fbTouchTgl");
+      for (var i = 0; i < nodes.length; i++) {
+        var nd = nodes[i];
+        if (nd.id === "fbTouchTgl" || nd.textContent === "Change version") {
+          var r = nd.getBoundingClientRect();
+          if (r.width && r.bottom > window.innerHeight - 60 && r.right > right) right = r.right;
+        }
+      }
+      if (right) lnk.style.left = Math.round(right + 8) + "px";
+      if (++n > 40) clearInterval(iv);
+    }, 750);
+    // version picker: button under the cards
+    var pn = 0, piv = setInterval(function () {
+      var pick = document.getElementById("fbPick");
+      if (pick && !document.getElementById("fbNotesBtn")) {
+        var b = el("button", { id: "fbNotesBtn", type: "button", text: "Patch notes & click guide" });
+        b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); open("n"); };
+        pick.appendChild(b);
+      }
+      if (pick || ++pn > 40) clearInterval(piv);
+    }, 250);
+    // auto-open once per update, only on the version picker (never during the game)
+    setTimeout(function () {
+      if (window.__FB_CHOOSE__ && document.getElementById("fbPick") && lsGet("fb_notes_auto") !== "0" && lsGet("fb_notes_seen") !== NOTES_VERSION) open("n");
+    }, 1500);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script>
+/* FB-SAVE-EDITOR: view / edit / export / import the browser save files (IndexedDB "/_savedata" of this site) */
+(function () {
+  if (window.__fbSave) return;
+  var TXT = /\.(wario|txt|json|ini|cfg)$/i, STORE = "FILE_DATA", KNOWN = ["savedata", "records", "endlessdata"], DEFVER = "_v2-0-0";
+  var enc = new TextEncoder(), dec = new TextDecoder("utf-8");
+  function pr(r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
+  function names() {
+    var f = indexedDB.databases ? indexedDB.databases() : Promise.resolve([]);
+    return f.then(function (l) {
+      var n = l.map(function (d) { return d.name; }).filter(function (x) { return /_savedata$/i.test(x); });
+      if (!l.length && !n.length) n.push("/_savedata");
+      return n;
+    }, function () { return ["/_savedata"]; });
+  }
+  function openDb(name) {
+    return new Promise(function (ok) {
+      var r; try { r = indexedDB.open(name); } catch (e) { return ok(null); }
+      r.onerror = function () { ok(null); };
+      r.onsuccess = function () { var d = r.result; if (!d.objectStoreNames.contains(STORE)) { d.close(); ok(null); } else ok(d); };
+    });
+  }
+  function isFile(v) { return v && v.contents && (v.mode & 61440) === 32768; }
+  // every save file of this origin: [{db, key, dir, file, size, ts, bytes}]
+  function list() {
+    return names().then(function (ns) {
+      return Promise.all(ns.map(function (n) {
+        return openDb(n).then(function (d) {
+          if (!d) return [];
+          var st = d.transaction(STORE).objectStore(STORE);
+          return Promise.all([pr(st.getAllKeys()), pr(st.getAll())]).then(function (kv) {
+            d.close();
+            var out = [];
+            kv[0].forEach(function (k, i) {
+              var v = kv[1][i];
+              if (!isFile(v) || !TXT.test(String(k))) return;
+              var c = v.contents instanceof Uint8Array ? v.contents : new Uint8Array(v.contents), s = String(k), j = s.lastIndexOf("/");
+              out.push({ db: n, key: s, dir: s.slice(0, j), file: s.slice(j + 1), size: c.length, ts: v.timestamp ? new Date(v.timestamp).getTime() : 0, bytes: c });
+            });
+            return out;
+          });
+        });
+      })).then(function (a) { return [].concat.apply([], a); });
+    });
+  }
+  function toText(bytes) { var n = bytes.length; return { text: dec.decode(n && bytes[n - 1] === 0 ? bytes.subarray(0, n - 1) : bytes), nul: n > 0 && bytes[n - 1] === 0 }; }
+  function toBytes(text, nul) {
+    var b = enc.encode(text); if (!nul) return b;
+    var o = new Uint8Array(b.length + 1); o.set(b); return o;
+  }
+  function write(db, key, bytes) {
+    return openDb(db).then(function (d) {
+      if (!d) throw new Error("storage not available");
+      var tx = d.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).put({ timestamp: new Date(), mode: 33206, contents: bytes }, key);
+      return new Promise(function (ok, no) { tx.oncomplete = function () { d.close(); ok(); }; tx.onerror = tx.onabort = function () { no(tx.error); }; });
+    });
+  }
+  function remove(db, key) {
+    return openDb(db).then(function (d) {
+      var tx = d.transaction(STORE, "readwrite"); tx.objectStore(STORE).delete(key);
+      return new Promise(function (ok, no) { tx.oncomplete = function () { d.close(); ok(); }; tx.onerror = function () { no(tx.error); }; });
+    });
+  }
+  function split(file) { var m = /^(savedata|records|endlessdata)(.*)\.(wario|txt)$/.exec(file); return m ? { base: m[1], ver: m[2], ext: m[3] } : null; }
+  // newest game folder first
+  function newestDir(files) {
+    var best = null; files.forEach(function (f) { if (split(f.file) && (!best || f.ts > best.ts)) best = f; });
+    return best;
+  }
+  // same shape as the in-game Options -> Export Save, so both can import each other's files
+  function exportObj(files) {
+    var d = newestDir(files); if (!d) return null;
+    var out = { game: "frickbears3", version: DEFVER, files: {}, other: {} };
+    files.forEach(function (f) {
+      if (f.db !== d.db || f.dir !== d.dir) return;
+      var s = split(f.file), t = toText(f.bytes).text;
+      if (s) { out.files[s.base] = t; out.version = s.ver; } else if (TXT.test(f.file)) out.other[f.file] = t;
+    });
+    if (!Object.keys(out.other).length) delete out.other;
+    return out;
+  }
+  function importObj(obj, files) {
+    if (!obj || typeof obj !== "object" || !obj.files || typeof obj.files !== "object") return Promise.reject(new Error("This is not a Frickbears 3 save backup."));
+    var d = newestDir(files);
+    if (!d) return Promise.reject(new Error("No save folder yet. Start the game once, then import."));
+    var ver = typeof obj.version === "string" ? obj.version : DEFVER, jobs = [], done = [];
+    KNOWN.forEach(function (k) {
+      if (!(k in obj.files)) return;
+      var t = obj.files[k]; if (typeof t !== "string") t = JSON.stringify(t);
+      JSON.parse(t);   // refuse invalid JSON before touching anything
+      var cur = null; files.forEach(function (f) { var s = split(f.file); if (s && s.base === k && f.db === d.db && f.dir === d.dir) cur = f; });
+      var name = cur ? cur.file : k + ver + (k === "endlessdata" ? ".txt" : ".wario");
+      jobs.push([d.db, d.dir + "/" + name, toBytes(t, cur ? toText(cur.bytes).nul : true)]); done.push(name);
+    });
+    if (obj.other && typeof obj.other === "object") Object.keys(obj.other).forEach(function (name) {
+      if (/[\/\\]/.test(name) || typeof obj.other[name] !== "string") return;
+      jobs.push([d.db, d.dir + "/" + name, toBytes(obj.other[name], true)]); done.push(name);
+    });
+    if (!jobs.length) return Promise.reject(new Error("The backup contains no save data."));
+    return jobs.reduce(function (p, j) { return p.then(function () { return write(j[0], j[1], j[2]); }); }, Promise.resolve()).then(function () { return done; });
+  }
+  window.__fbSave = { list: list, write: write, remove: remove, toText: toText, toBytes: toBytes, exportObj: exportObj, importObj: importObj, split: split };
+
+  // ---------- UI ----------
+  var LABEL = {
+    _Night: ["Night", "Current night in the run"], _Difficulty: ["Difficulty", "0 easy, 1 normal, 2 hard"], _Guard: ["Guard", "Selected guard number"],
+    _Paycheck: ["Run earnings", "Faz-coins earned this run"], _PaycheckTotal: ["Total earnings", "All earnings this run, before spending"],
+    _CanContinue: ["Can continue", "Shows the Continue button on the title screen"], _Deaths: ["Deaths", "Deaths this run"], _Route: ["Route", "Story route number"],
+    _RunTime: ["Run time", "Seconds spent on this run"], _ShuffleMode: ["Shuffle mode", "Shuffle run in progress"], _StartRoom: ["Start room", "Where the run resumes"],
+    _Masks: ["Masks found", "Tap to toggle"], _Scraps: ["Scraps found", "Tap to toggle"], _Minigames: ["Minigames found", "Tap to toggle"],
+    _Playtime: ["Total playtime", "Seconds played overall"], _FunValue: ["Fun value", "Hidden number the game rolls once"], _RunsAttempted: ["Runs started", ""],
+    _RunsWon: ["Runs won", ""], _RunSpeedBest: ["Fastest win", "Seconds"], _RunEarningsBest: ["Best run earnings", ""], _TipNum: ["Loading tip", "Which tip is shown next"],
+    _FreshSave: ["Fresh save", "On shows the first-launch warning screen"], _RandomizeSkins: ["Random skins", ""], _RandomizeOffice: ["Random office", ""],
+    _SkinOffice: ["Office skin", ""], _GameFirstOpened: ["First opened", "Timestamp"]
+  };
+  var TABS = { savedata: ["Current run", "The run you can continue from the title screen."], records: ["Unlocks and records", "Everything permanent: unlocks, records, settings."], endlessdata: ["Endless mode", "Endless mode progress."] };
+  function pretty(k) { return k.replace(/^_/, "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function el(tag, props, kids) {
+    var n = document.createElement(tag), k;
+    for (k in props || {}) { if (k === "text") n.textContent = props[k]; else if (k === "style") n.style.cssText = props[k]; else n.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+  var root = null, st = { files: [], sel: null, obj: null, orig: null, dirty: false, undo: null, q: "" };
+  function fmt(n) { return n < 1024 ? n + " B" : (n / 1024).toFixed(1) + " KB"; }
+  function gameRunning() { return !!(document.getElementById("canvas") && !document.getElementById("fbPick") && window.Module && window.Module.calledRun); }
+  function $(s) { return root.querySelector(s); }
+  function msg(t, kind) { var m = $(".fbm"); m.textContent = t || ""; m.className = "fbm " + (kind || ""); }
+  function download(name, text) {
+    var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function refresh(keepSel) {
+    return list().then(function (f) {
+      var keep = keepSel && st.sel;
+      st.files = f.sort(function (a, b) { return b.ts - a.ts; });
+      var d = newestDir(st.files);
+      st.files = st.files.filter(function (x) { return !d || (x.db === d.db && x.dir === d.dir); });
+      var order = ["savedata", "records", "endlessdata"];
+      st.files.sort(function (a, b) { var x = split(a.file), y = split(b.file); return (x ? order.indexOf(x.base) : 9) - (y ? order.indexOf(y.base) : 9); });
+      if (!keep || !st.files.some(function (x) { return x.key === st.sel; })) { st.sel = st.files.length ? st.files[0].key : null; }
+      load(); render();
+    });
+  }
+  function cur() { return st.files.filter(function (f) { return f.key === st.sel; })[0]; }
+  function load() {
+    var f = cur(); st.obj = null; st.orig = null; st.dirty = false;
+    if (!f) return;
+    var t = toText(f.bytes).text;
+    try { var o = JSON.parse(t); if (o && typeof o === "object" && !Array.isArray(o)) { st.obj = o; st.orig = JSON.parse(t); } } catch (e) {}
+  }
+  function changed(k) { return JSON.stringify(st.obj[k]) !== JSON.stringify(st.orig[k]); }
+  function mark(k, row) { row.classList.toggle("chg", changed(k)); st.dirty = Object.keys(st.obj).some(changed); $(".sv").disabled = !st.dirty; $(".rv").disabled = !st.dirty; }
+  function field(k) {
+    var v = st.obj[k], L = LABEL[k] || [pretty(k), ""], ty = typeof v, row = el("div", { "class": "fr" }), ctl;
+    var name = el("div", { "class": "fn" }, [el("b", { text: L[0] }), el("small", { text: L[1] })]);
+    if (ty === "boolean") {
+      ctl = el("button", { type: "button", "class": "tg" + (v ? " on" : ""), role: "switch", "aria-checked": String(v), "aria-label": L[0] }, [el("i")]);
+      ctl.onclick = function () { st.obj[k] = !st.obj[k]; ctl.classList.toggle("on", st.obj[k]); ctl.setAttribute("aria-checked", String(st.obj[k])); mark(k, row); };
+    } else if (ty === "number" || ty === "string") {
+      ctl = el("input", { type: ty === "number" ? "number" : "text", step: "any", "aria-label": L[0], "class": "in" }); ctl.value = v;
+      ctl.oninput = function () { var x = ty === "number" ? Number(ctl.value) : ctl.value; if (ty === "number" && (ctl.value === "" || isNaN(x))) return; st.obj[k] = x; mark(k, row); };
+    } else if (Array.isArray(v) && v.length && v.length <= 12 && v.every(function (x) { return typeof x === "boolean"; })) {
+      ctl = el("div", { "class": "chips" });
+      v.forEach(function (b, i) {
+        var c = el("button", { type: "button", "class": "chip" + (b ? " on" : ""), "aria-pressed": String(b), text: String(i + 1) });
+        c.onclick = function () { st.obj[k][i] = !st.obj[k][i]; c.classList.toggle("on", st.obj[k][i]); c.setAttribute("aria-pressed", String(st.obj[k][i])); mark(k, row); };
+        ctl.appendChild(c);
+      });
+    } else {
+      var n = Array.isArray(v) ? v.length + (v.length === 1 ? " item" : " items") : v && typeof v === "object" ? Object.keys(v).length + " entries" : "empty";
+      ctl = el("span", { "class": "ct", text: n + " (Advanced)" });
+    }
+    row.appendChild(name); row.appendChild(el("div", { "class": "fc" }, [ctl]));
+    row.dataset.s = (L[0] + " " + L[1] + " " + k).toLowerCase();
+    return row;
+  }
+  function render() {
+    var tabs = $(".tb"); tabs.textContent = "";
+    var routes = st.files.length ? st.files[0].db : "";
+    st.files.forEach(function (f) {
+      var s = split(f.file), T = s ? TABS[s.base] : [f.file, ""];
+      var b = el("button", { type: "button", "class": "tab" + (st.sel === f.key ? " on" : ""), role: "tab", "aria-selected": String(st.sel === f.key) }, [el("b", { text: T[0] }), el("small", { text: fmt(f.size) })]);
+      b.onclick = function () { if (st.dirty && !window.confirm("Discard your unsaved changes?")) return; st.sel = f.key; load(); render(); };
+      tabs.appendChild(b);
+    });
+    var body = $(".bd"); body.textContent = "";
+    var f = cur();
+    if (!f) { body.appendChild(el("div", { "class": "empty" }, [el("b", { text: "No save found yet" }), el("p", { text: "Start the game once so it creates your save, then come back here. You can also import a backup." })])); $(".sv").disabled = true; $(".rv").disabled = true; $(".adv").style.display = "none"; return; }
+    var s = split(f.file); if (s) $(".sub").textContent = TABS[s.base][1];
+    $(".adv").style.display = "";
+    var ta = $(".raw"); ta.value = st.obj ? JSON.stringify(st.obj, null, 1) : toText(f.bytes).text;
+    if (!st.obj) { body.appendChild(el("div", { "class": "empty" }, [el("p", { text: "This file is not in a format the simple editor understands. Use Advanced below." })])); }
+    else {
+      var simple = [], rest = [];
+      Object.keys(st.obj).forEach(function (k) { var v = st.obj[k]; (typeof v === "object" && v !== null && !(Array.isArray(v) && v.length && v.length <= 12 && v.every(function (x) { return typeof x === "boolean"; })) ? rest : simple).push(k); });
+      var card = el("div", { "class": "card" }); simple.concat(rest).forEach(function (k) { card.appendChild(field(k)); }); body.appendChild(card);
+      applyFilter();
+    }
+    $(".sv").disabled = !st.dirty; $(".rv").disabled = !st.dirty;
+    $(".where").textContent = "Stored in this browser (" + routes + ")";
+  }
+  function applyFilter() { var q = st.q.toLowerCase(), rows = root.querySelectorAll(".fr"), n = 0; rows.forEach(function (r) { var ok = !q || r.dataset.s.indexOf(q) >= 0; r.style.display = ok ? "" : "none"; if (ok) n++; }); $(".nf").style.display = rows.length && !n ? "" : "none"; }
+  function save() {
+    var f = cur(); if (!f || !st.obj) return;
+    st.undo = { db: f.db, key: f.key, bytes: f.bytes };
+    write(f.db, f.key, toBytes(JSON.stringify(st.obj), toText(f.bytes).nul)).then(function () { return refresh(true); }).then(function () {
+      msg("Saved. " + (gameRunning() ? "The game is running, so reload the page or it may overwrite your changes." : "Start or reload the game to use it."), "ok");
+      $(".un").style.display = "";
+    }, function (e) { msg("Could not save: " + e, "bad"); });
+  }
+  function revert() { load(); render(); msg(""); }
+  function undo() {
+    var u = st.undo; if (!u) return;
+    write(u.db, u.key, u.bytes).then(function () { st.undo = null; $(".un").style.display = "none"; return refresh(true); }).then(function () { msg("Previous version restored.", "ok"); });
+  }
+  function applyRaw() {
+    var t = $(".raw").value, o;
+    try { o = JSON.parse(t); } catch (e) { return msg("That is not valid JSON: " + e.message, "bad"); }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return msg("The top level must be an object { ... }.", "bad");
+    st.obj = o; st.dirty = true; render(); $(".sv").disabled = false; $(".rv").disabled = false; msg("Applied to the form. Press Save changes to keep it.", "ok");
+  }
+  function doExport() {
+    var o = exportObj(st.files); if (!o) return msg("Nothing to export yet.", "bad");
+    download("frickbears_save_backup.json", JSON.stringify(o)); msg("Backup downloaded.", "ok");
+  }
+  function doImport(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      var o; try { o = JSON.parse(r.result); } catch (e) { return msg("That file is not a valid backup.", "bad"); }
+      if (!window.confirm("Replace your current save with this backup? Your current save is kept once as a safety copy in this browser.")) return;
+      list().then(function (fs) {
+        var pre = exportObj(fs); if (pre) try { localStorage.setItem("fb_save_prebackup", JSON.stringify(pre)); } catch (e) {}
+        return importObj(o, fs);
+      }).then(function () { return refresh(); }).then(function () {
+        msg("Backup imported. " + (gameRunning() ? "Reload the page now." : "Start the game to use it."), "ok");
+      }, function (e) { msg(e.message || String(e), "bad"); });
+    };
+    r.readAsText(file);
+  }
+  var CSS = "#fbSE{--bg:#14121c;--pn:#1c1928;--pn2:#242034;--ln:#34304a;--tx:#ecebf4;--mu:#9d9ab2;--ac:#9a87ff;--ok:#7fdca0;--bad:#ff8f8f;position:fixed;inset:0;z-index:2147483647;background:rgba(6,5,10,.78);display:flex;align-items:center;justify-content:center;padding:12px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--tx)}"
+    + "#fbSE *{box-sizing:border-box}#fbSE .bx{background:var(--bg);border:1px solid var(--ln);border-radius:14px;width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.55)}"
+    + "#fbSE header{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 12px}#fbSE header div{flex:1}#fbSE h2{margin:0;font-size:19px;font-weight:650}#fbSE .sub{margin:3px 0 0;color:var(--mu);font-size:13px}"
+    + "#fbSE .x{background:none;border:0;color:var(--mu);font-size:22px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}#fbSE .x:hover{background:var(--pn2);color:var(--tx)}"
+    + "#fbSE .tb{display:flex;flex:none;gap:6px;padding:0 20px;border-bottom:1px solid var(--ln);overflow-x:auto;overflow-y:hidden}"
+    + "#fbSE .tab{flex:none;min-height:50px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);padding:8px 12px 10px;cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;white-space:nowrap}#fbSE .tab small{font-size:11px;opacity:.7}#fbSE .tab:hover{color:var(--tx)}#fbSE .tab.on{color:var(--tx);border-bottom-color:var(--ac)}"
+    + "#fbSE .tools{display:flex;gap:10px;align-items:center;padding:12px 20px 0}#fbSE .srch{flex:1;background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:9px;padding:8px 12px;font:inherit}"
+    + "#fbSE .bd{padding:12px 20px;overflow:auto;flex:1;min-height:120px}#fbSE .card{background:var(--pn);border:1px solid var(--ln);border-radius:12px}"
+    + "#fbSE .fr{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--ln)}#fbSE .fr:last-child{border-bottom:0}#fbSE .fr.chg{background:rgba(154,135,255,.09);box-shadow:inset 3px 0 var(--ac)}"
+    + "#fbSE .fn{display:flex;flex-direction:column;min-width:0}#fbSE .fn b{font-weight:550}#fbSE .fn small{color:var(--mu);font-size:12px}#fbSE .fc{flex:none;max-width:55%}"
+    + "#fbSE .in{width:150px;background:var(--bg);border:1px solid var(--ln);color:var(--tx);border-radius:8px;padding:6px 10px;font:inherit;text-align:right}#fbSE .in:focus,#fbSE .srch:focus,#fbSE .raw:focus{outline:2px solid var(--ac);outline-offset:1px;border-color:transparent}"
+    + "#fbSE .tg{width:44px;height:25px;border-radius:99px;border:0;background:#46415e;position:relative;cursor:pointer;transition:background .15s}#fbSE .tg i{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s}#fbSE .tg.on{background:var(--ac)}#fbSE .tg.on i{transform:translateX(19px)}"
+    + "#fbSE .chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}#fbSE .chip{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--mu);cursor:pointer;font:inherit;font-size:12px}#fbSE .chip.on{background:var(--ac);border-color:var(--ac);color:#15111f;font-weight:650}"
+    + "#fbSE .ct{color:var(--mu);font-size:12px}#fbSE .empty,#fbSE .nf{text-align:center;color:var(--mu);padding:30px 10px}#fbSE .empty b{color:var(--tx);display:block;margin-bottom:4px}"
+    + "#fbSE .adv{margin:0 20px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--pn)}#fbSE .adv summary{cursor:pointer;padding:9px 14px;color:var(--mu);font-size:13px}#fbSE .adv div{padding:0 14px 12px}"
+    + "#fbSE .raw{width:100%;height:170px;background:var(--bg);color:#d7d4ea;border:1px solid var(--ln);border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;resize:vertical}"
+    + "#fbSE footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--ln);background:var(--pn)}#fbSE footer .sp{flex:1}"
+    + "#fbSE .b{font:inherit;font-weight:550;color:var(--tx);background:var(--pn2);border:1px solid var(--ln);border-radius:9px;padding:8px 14px;cursor:pointer}#fbSE .b:hover:not(:disabled){border-color:var(--ac)}#fbSE .b:disabled{opacity:.4;cursor:default}#fbSE .b.pri{background:var(--ac);border-color:var(--ac);color:#15111f}"
+    + "#fbSE .fbm{min-height:18px;padding:0 20px 8px;font-size:13px;color:var(--mu)}#fbSE .fbm.ok{color:var(--ok)}#fbSE .fbm.bad{color:var(--bad)}#fbSE .cl a{color:var(--ac)}#fbSE .where{color:var(--mu);font-size:12px;padding:0 20px 10px}"
+    + "#fbSE button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}"
+    + "@media(max-width:560px){#fbSE .fr{flex-direction:column;align-items:stretch;gap:8px}#fbSE .fc{max-width:none}#fbSE .in{width:100%;text-align:left}#fbSE .chips{justify-content:flex-start}}"
+    + "#fbSaveLnk,#fbSaveBtn{font:12px sans-serif;color:#ccc;background:rgba(0,0,0,.5);padding:5px 8px;border-radius:4px;cursor:pointer;border:0;opacity:.6}#fbSaveLnk{position:fixed;left:200px;bottom:6px;z-index:2147483646}#fbSaveLnk:hover,#fbSaveBtn:hover{opacity:1}"
+    + "#fbPick #fbSaveBtn{align-self:center;width:auto;min-height:34px;display:block;font-size:14px;background:#201b30;border:1px solid #3a3550;opacity:.8}";
+  // Classic keeps its own save on its own page, so link straight to the editor there
+  function classicLink() {
+    if (/\/legacy\//.test(location.pathname)) return el("div");
+    var a = el("a", { href: "https://reeyuki.github.io/frickbears3port/legacy/index.html#save-editor", target: "_blank", rel: "noopener", text: "Open the Classic save editor" });
+    return el("p", { "class": "where cl" }, [document.createTextNode("Playing Classic? It has its own separate save. "), a]);
+  }
+  function build() {
+    document.head.appendChild(el("style", { text: CSS }));
+    root = el("div", { id: "fbSE", role: "dialog", "aria-modal": "true", "aria-label": "Save data editor" });
+    var file = el("input", { type: "file", accept: ".json,application/json", style: "display:none" });
+    file.onchange = function () { if (file.files[0]) doImport(file.files[0]); file.value = ""; };
+    function btn(t, cls, fn) { var b = el("button", { type: "button", "class": "b " + (cls || ""), text: t }); b.onclick = fn; return b; }
+    var x = el("button", { type: "button", "class": "x", "aria-label": "Close", text: "×" }); x.onclick = close;
+    var srch = el("input", { type: "search", "class": "srch", placeholder: "Search settings", "aria-label": "Search settings" });
+    srch.oninput = function () { st.q = srch.value; applyFilter(); };
+    var adv = el("details", { "class": "adv" }, [el("summary", { text: "Advanced: edit raw data" }), el("div", {}, [el("textarea", { "class": "raw", spellcheck: "false", "aria-label": "Raw save data" }), el("div", { style: "margin-top:8px" }, [btn("Apply to form", "", applyRaw)])])]);
+    var sv = btn("Save changes", "pri sv", save), rv = btn("Revert", "rv", revert), un = btn("Undo last save", "un", undo); un.style.display = "none";
+    root.appendChild(el("div", { "class": "bx" }, [
+      el("header", {}, [el("div", {}, [el("h2", { text: "Save data editor" }), el("p", { "class": "sub" })]), x]),
+      el("div", { "class": "tb", role: "tablist" }),
+      el("div", { "class": "tools" }, [srch]),
+      el("div", { "class": "bd" }), el("div", { "class": "nf", text: "No settings match your search.", style: "display:none" }),
+      adv, el("div", { "class": "fbm" }), el("div", { "class": "where" }), classicLink(),
+      el("footer", {}, [sv, rv, un, el("span", { "class": "sp" }), btn("Export backup", "", doExport), btn("Import backup", "", function () { file.click(); }), file])
+    ]));
+    ["keydown", "keyup", "keypress"].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); if (t === "keydown" && e.key === "Escape") close(); }); });
+    root.addEventListener("mousedown", function (e) { if (e.target === root) close(); });
+  }
+  function open() { if (!root) build(); document.body.appendChild(root); refresh(); }
+  function close() { if (st.dirty && !window.confirm("Close without saving your changes?")) return; if (root && root.parentNode) root.parentNode.removeChild(root); }
+  function init() {
+    var lnk = el("button", { id: "fbSaveLnk", type: "button", text: "Save editor", title: "View, edit, export and import your save" });
+    lnk.onclick = open; document.body.appendChild(lnk);
+    if (location.hash === "#save-editor") setTimeout(open, 600);
+    var n = 0, iv = setInterval(function () {   // sit right of the patch notes link
+      var p = document.getElementById("fbNotesLnk");
+      if (p) { var r = p.getBoundingClientRect(); if (r.width) lnk.style.left = Math.round(r.right + 8) + "px"; }
+      if (++n > 40) clearInterval(iv);
+    }, 750);
+    var pn = 0, piv = setInterval(function () {
+      var pick = document.getElementById("fbPick");
+      if (pick && !document.getElementById("fbSaveBtn")) {
+        var b = el("button", { id: "fbSaveBtn", type: "button", text: "Save data editor" });
+        b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); open(); };
+        pick.appendChild(b);
+      }
+      if (pick || ++pn > 40) clearInterval(piv);
+    }, 250);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
 </body>

@@ -1997,7 +1997,323 @@
     <!-- Custom BodyEnd code is injected here -->
     
 
-  </body>
+  <script>
+/* FB-SAVE-EDITOR: view / edit / export / import the browser save files (IndexedDB "/_savedata" of this site) */
+(function () {
+  if (window.__fbSave) return;
+  var TXT = /\.(wario|txt|json|ini|cfg)$/i, STORE = "FILE_DATA", KNOWN = ["savedata", "records", "endlessdata"], DEFVER = "_v2-0-0";
+  var enc = new TextEncoder(), dec = new TextDecoder("utf-8");
+  function pr(r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
+  function names() {
+    var f = indexedDB.databases ? indexedDB.databases() : Promise.resolve([]);
+    return f.then(function (l) {
+      var n = l.map(function (d) { return d.name; }).filter(function (x) { return /_savedata$/i.test(x); });
+      if (!l.length && !n.length) n.push("/_savedata");
+      return n;
+    }, function () { return ["/_savedata"]; });
+  }
+  function openDb(name) {
+    return new Promise(function (ok) {
+      var r; try { r = indexedDB.open(name); } catch (e) { return ok(null); }
+      r.onerror = function () { ok(null); };
+      r.onsuccess = function () { var d = r.result; if (!d.objectStoreNames.contains(STORE)) { d.close(); ok(null); } else ok(d); };
+    });
+  }
+  function isFile(v) { return v && v.contents && (v.mode & 61440) === 32768; }
+  // every save file of this origin: [{db, key, dir, file, size, ts, bytes}]
+  function list() {
+    return names().then(function (ns) {
+      return Promise.all(ns.map(function (n) {
+        return openDb(n).then(function (d) {
+          if (!d) return [];
+          var st = d.transaction(STORE).objectStore(STORE);
+          return Promise.all([pr(st.getAllKeys()), pr(st.getAll())]).then(function (kv) {
+            d.close();
+            var out = [];
+            kv[0].forEach(function (k, i) {
+              var v = kv[1][i];
+              if (!isFile(v) || !TXT.test(String(k))) return;
+              var c = v.contents instanceof Uint8Array ? v.contents : new Uint8Array(v.contents), s = String(k), j = s.lastIndexOf("/");
+              out.push({ db: n, key: s, dir: s.slice(0, j), file: s.slice(j + 1), size: c.length, ts: v.timestamp ? new Date(v.timestamp).getTime() : 0, bytes: c });
+            });
+            return out;
+          });
+        });
+      })).then(function (a) { return [].concat.apply([], a); });
+    });
+  }
+  function toText(bytes) { var n = bytes.length; return { text: dec.decode(n && bytes[n - 1] === 0 ? bytes.subarray(0, n - 1) : bytes), nul: n > 0 && bytes[n - 1] === 0 }; }
+  function toBytes(text, nul) {
+    var b = enc.encode(text); if (!nul) return b;
+    var o = new Uint8Array(b.length + 1); o.set(b); return o;
+  }
+  function write(db, key, bytes) {
+    return openDb(db).then(function (d) {
+      if (!d) throw new Error("storage not available");
+      var tx = d.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).put({ timestamp: new Date(), mode: 33206, contents: bytes }, key);
+      return new Promise(function (ok, no) { tx.oncomplete = function () { d.close(); ok(); }; tx.onerror = tx.onabort = function () { no(tx.error); }; });
+    });
+  }
+  function remove(db, key) {
+    return openDb(db).then(function (d) {
+      var tx = d.transaction(STORE, "readwrite"); tx.objectStore(STORE).delete(key);
+      return new Promise(function (ok, no) { tx.oncomplete = function () { d.close(); ok(); }; tx.onerror = function () { no(tx.error); }; });
+    });
+  }
+  function split(file) { var m = /^(savedata|records|endlessdata)(.*)\.(wario|txt)$/.exec(file); return m ? { base: m[1], ver: m[2], ext: m[3] } : null; }
+  // newest game folder first
+  function newestDir(files) {
+    var best = null; files.forEach(function (f) { if (split(f.file) && (!best || f.ts > best.ts)) best = f; });
+    return best;
+  }
+  // same shape as the in-game Options -> Export Save, so both can import each other's files
+  function exportObj(files) {
+    var d = newestDir(files); if (!d) return null;
+    var out = { game: "frickbears3", version: DEFVER, files: {}, other: {} };
+    files.forEach(function (f) {
+      if (f.db !== d.db || f.dir !== d.dir) return;
+      var s = split(f.file), t = toText(f.bytes).text;
+      if (s) { out.files[s.base] = t; out.version = s.ver; } else if (TXT.test(f.file)) out.other[f.file] = t;
+    });
+    if (!Object.keys(out.other).length) delete out.other;
+    return out;
+  }
+  function importObj(obj, files) {
+    if (!obj || typeof obj !== "object" || !obj.files || typeof obj.files !== "object") return Promise.reject(new Error("This is not a Frickbears 3 save backup."));
+    var d = newestDir(files);
+    if (!d) return Promise.reject(new Error("No save folder yet. Start the game once, then import."));
+    var ver = typeof obj.version === "string" ? obj.version : DEFVER, jobs = [], done = [];
+    KNOWN.forEach(function (k) {
+      if (!(k in obj.files)) return;
+      var t = obj.files[k]; if (typeof t !== "string") t = JSON.stringify(t);
+      JSON.parse(t);   // refuse invalid JSON before touching anything
+      var cur = null; files.forEach(function (f) { var s = split(f.file); if (s && s.base === k && f.db === d.db && f.dir === d.dir) cur = f; });
+      var name = cur ? cur.file : k + ver + (k === "endlessdata" ? ".txt" : ".wario");
+      jobs.push([d.db, d.dir + "/" + name, toBytes(t, cur ? toText(cur.bytes).nul : true)]); done.push(name);
+    });
+    if (obj.other && typeof obj.other === "object") Object.keys(obj.other).forEach(function (name) {
+      if (/[\/\\]/.test(name) || typeof obj.other[name] !== "string") return;
+      jobs.push([d.db, d.dir + "/" + name, toBytes(obj.other[name], true)]); done.push(name);
+    });
+    if (!jobs.length) return Promise.reject(new Error("The backup contains no save data."));
+    return jobs.reduce(function (p, j) { return p.then(function () { return write(j[0], j[1], j[2]); }); }, Promise.resolve()).then(function () { return done; });
+  }
+  window.__fbSave = { list: list, write: write, remove: remove, toText: toText, toBytes: toBytes, exportObj: exportObj, importObj: importObj, split: split };
+
+  // ---------- UI ----------
+  var LABEL = {
+    _Night: ["Night", "Current night in the run"], _Difficulty: ["Difficulty", "0 easy, 1 normal, 2 hard"], _Guard: ["Guard", "Selected guard number"],
+    _Paycheck: ["Run earnings", "Faz-coins earned this run"], _PaycheckTotal: ["Total earnings", "All earnings this run, before spending"],
+    _CanContinue: ["Can continue", "Shows the Continue button on the title screen"], _Deaths: ["Deaths", "Deaths this run"], _Route: ["Route", "Story route number"],
+    _RunTime: ["Run time", "Seconds spent on this run"], _ShuffleMode: ["Shuffle mode", "Shuffle run in progress"], _StartRoom: ["Start room", "Where the run resumes"],
+    _Masks: ["Masks found", "Tap to toggle"], _Scraps: ["Scraps found", "Tap to toggle"], _Minigames: ["Minigames found", "Tap to toggle"],
+    _Playtime: ["Total playtime", "Seconds played overall"], _FunValue: ["Fun value", "Hidden number the game rolls once"], _RunsAttempted: ["Runs started", ""],
+    _RunsWon: ["Runs won", ""], _RunSpeedBest: ["Fastest win", "Seconds"], _RunEarningsBest: ["Best run earnings", ""], _TipNum: ["Loading tip", "Which tip is shown next"],
+    _FreshSave: ["Fresh save", "On shows the first-launch warning screen"], _RandomizeSkins: ["Random skins", ""], _RandomizeOffice: ["Random office", ""],
+    _SkinOffice: ["Office skin", ""], _GameFirstOpened: ["First opened", "Timestamp"]
+  };
+  var TABS = { savedata: ["Current run", "The run you can continue from the title screen."], records: ["Unlocks and records", "Everything permanent: unlocks, records, settings."], endlessdata: ["Endless mode", "Endless mode progress."] };
+  function pretty(k) { return k.replace(/^_/, "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function el(tag, props, kids) {
+    var n = document.createElement(tag), k;
+    for (k in props || {}) { if (k === "text") n.textContent = props[k]; else if (k === "style") n.style.cssText = props[k]; else n.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+  var root = null, st = { files: [], sel: null, obj: null, orig: null, dirty: false, undo: null, q: "" };
+  function fmt(n) { return n < 1024 ? n + " B" : (n / 1024).toFixed(1) + " KB"; }
+  function gameRunning() { return !!(document.getElementById("canvas") && !document.getElementById("fbPick") && window.Module && window.Module.calledRun); }
+  function $(s) { return root.querySelector(s); }
+  function msg(t, kind) { var m = $(".fbm"); m.textContent = t || ""; m.className = "fbm " + (kind || ""); }
+  function download(name, text) {
+    var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function refresh(keepSel) {
+    return list().then(function (f) {
+      var keep = keepSel && st.sel;
+      st.files = f.sort(function (a, b) { return b.ts - a.ts; });
+      var d = newestDir(st.files);
+      st.files = st.files.filter(function (x) { return !d || (x.db === d.db && x.dir === d.dir); });
+      var order = ["savedata", "records", "endlessdata"];
+      st.files.sort(function (a, b) { var x = split(a.file), y = split(b.file); return (x ? order.indexOf(x.base) : 9) - (y ? order.indexOf(y.base) : 9); });
+      if (!keep || !st.files.some(function (x) { return x.key === st.sel; })) { st.sel = st.files.length ? st.files[0].key : null; }
+      load(); render();
+    });
+  }
+  function cur() { return st.files.filter(function (f) { return f.key === st.sel; })[0]; }
+  function load() {
+    var f = cur(); st.obj = null; st.orig = null; st.dirty = false;
+    if (!f) return;
+    var t = toText(f.bytes).text;
+    try { var o = JSON.parse(t); if (o && typeof o === "object" && !Array.isArray(o)) { st.obj = o; st.orig = JSON.parse(t); } } catch (e) {}
+  }
+  function changed(k) { return JSON.stringify(st.obj[k]) !== JSON.stringify(st.orig[k]); }
+  function mark(k, row) { row.classList.toggle("chg", changed(k)); st.dirty = Object.keys(st.obj).some(changed); $(".sv").disabled = !st.dirty; $(".rv").disabled = !st.dirty; }
+  function field(k) {
+    var v = st.obj[k], L = LABEL[k] || [pretty(k), ""], ty = typeof v, row = el("div", { "class": "fr" }), ctl;
+    var name = el("div", { "class": "fn" }, [el("b", { text: L[0] }), el("small", { text: L[1] })]);
+    if (ty === "boolean") {
+      ctl = el("button", { type: "button", "class": "tg" + (v ? " on" : ""), role: "switch", "aria-checked": String(v), "aria-label": L[0] }, [el("i")]);
+      ctl.onclick = function () { st.obj[k] = !st.obj[k]; ctl.classList.toggle("on", st.obj[k]); ctl.setAttribute("aria-checked", String(st.obj[k])); mark(k, row); };
+    } else if (ty === "number" || ty === "string") {
+      ctl = el("input", { type: ty === "number" ? "number" : "text", step: "any", "aria-label": L[0], "class": "in" }); ctl.value = v;
+      ctl.oninput = function () { var x = ty === "number" ? Number(ctl.value) : ctl.value; if (ty === "number" && (ctl.value === "" || isNaN(x))) return; st.obj[k] = x; mark(k, row); };
+    } else if (Array.isArray(v) && v.length && v.length <= 12 && v.every(function (x) { return typeof x === "boolean"; })) {
+      ctl = el("div", { "class": "chips" });
+      v.forEach(function (b, i) {
+        var c = el("button", { type: "button", "class": "chip" + (b ? " on" : ""), "aria-pressed": String(b), text: String(i + 1) });
+        c.onclick = function () { st.obj[k][i] = !st.obj[k][i]; c.classList.toggle("on", st.obj[k][i]); c.setAttribute("aria-pressed", String(st.obj[k][i])); mark(k, row); };
+        ctl.appendChild(c);
+      });
+    } else {
+      var n = Array.isArray(v) ? v.length + (v.length === 1 ? " item" : " items") : v && typeof v === "object" ? Object.keys(v).length + " entries" : "empty";
+      ctl = el("span", { "class": "ct", text: n + " (Advanced)" });
+    }
+    row.appendChild(name); row.appendChild(el("div", { "class": "fc" }, [ctl]));
+    row.dataset.s = (L[0] + " " + L[1] + " " + k).toLowerCase();
+    return row;
+  }
+  function render() {
+    var tabs = $(".tb"); tabs.textContent = "";
+    var routes = st.files.length ? st.files[0].db : "";
+    st.files.forEach(function (f) {
+      var s = split(f.file), T = s ? TABS[s.base] : [f.file, ""];
+      var b = el("button", { type: "button", "class": "tab" + (st.sel === f.key ? " on" : ""), role: "tab", "aria-selected": String(st.sel === f.key) }, [el("b", { text: T[0] }), el("small", { text: fmt(f.size) })]);
+      b.onclick = function () { if (st.dirty && !window.confirm("Discard your unsaved changes?")) return; st.sel = f.key; load(); render(); };
+      tabs.appendChild(b);
+    });
+    var body = $(".bd"); body.textContent = "";
+    var f = cur();
+    if (!f) { body.appendChild(el("div", { "class": "empty" }, [el("b", { text: "No save found yet" }), el("p", { text: "Start the game once so it creates your save, then come back here. You can also import a backup." })])); $(".sv").disabled = true; $(".rv").disabled = true; $(".adv").style.display = "none"; return; }
+    var s = split(f.file); if (s) $(".sub").textContent = TABS[s.base][1];
+    $(".adv").style.display = "";
+    var ta = $(".raw"); ta.value = st.obj ? JSON.stringify(st.obj, null, 1) : toText(f.bytes).text;
+    if (!st.obj) { body.appendChild(el("div", { "class": "empty" }, [el("p", { text: "This file is not in a format the simple editor understands. Use Advanced below." })])); }
+    else {
+      var simple = [], rest = [];
+      Object.keys(st.obj).forEach(function (k) { var v = st.obj[k]; (typeof v === "object" && v !== null && !(Array.isArray(v) && v.length && v.length <= 12 && v.every(function (x) { return typeof x === "boolean"; })) ? rest : simple).push(k); });
+      var card = el("div", { "class": "card" }); simple.concat(rest).forEach(function (k) { card.appendChild(field(k)); }); body.appendChild(card);
+      applyFilter();
+    }
+    $(".sv").disabled = !st.dirty; $(".rv").disabled = !st.dirty;
+    $(".where").textContent = "Stored in this browser (" + routes + ")";
+  }
+  function applyFilter() { var q = st.q.toLowerCase(), rows = root.querySelectorAll(".fr"), n = 0; rows.forEach(function (r) { var ok = !q || r.dataset.s.indexOf(q) >= 0; r.style.display = ok ? "" : "none"; if (ok) n++; }); $(".nf").style.display = rows.length && !n ? "" : "none"; }
+  function save() {
+    var f = cur(); if (!f || !st.obj) return;
+    st.undo = { db: f.db, key: f.key, bytes: f.bytes };
+    write(f.db, f.key, toBytes(JSON.stringify(st.obj), toText(f.bytes).nul)).then(function () { return refresh(true); }).then(function () {
+      msg("Saved. " + (gameRunning() ? "The game is running, so reload the page or it may overwrite your changes." : "Start or reload the game to use it."), "ok");
+      $(".un").style.display = "";
+    }, function (e) { msg("Could not save: " + e, "bad"); });
+  }
+  function revert() { load(); render(); msg(""); }
+  function undo() {
+    var u = st.undo; if (!u) return;
+    write(u.db, u.key, u.bytes).then(function () { st.undo = null; $(".un").style.display = "none"; return refresh(true); }).then(function () { msg("Previous version restored.", "ok"); });
+  }
+  function applyRaw() {
+    var t = $(".raw").value, o;
+    try { o = JSON.parse(t); } catch (e) { return msg("That is not valid JSON: " + e.message, "bad"); }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return msg("The top level must be an object { ... }.", "bad");
+    st.obj = o; st.dirty = true; render(); $(".sv").disabled = false; $(".rv").disabled = false; msg("Applied to the form. Press Save changes to keep it.", "ok");
+  }
+  function doExport() {
+    var o = exportObj(st.files); if (!o) return msg("Nothing to export yet.", "bad");
+    download("frickbears_save_backup.json", JSON.stringify(o)); msg("Backup downloaded.", "ok");
+  }
+  function doImport(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      var o; try { o = JSON.parse(r.result); } catch (e) { return msg("That file is not a valid backup.", "bad"); }
+      if (!window.confirm("Replace your current save with this backup? Your current save is kept once as a safety copy in this browser.")) return;
+      list().then(function (fs) {
+        var pre = exportObj(fs); if (pre) try { localStorage.setItem("fb_save_prebackup", JSON.stringify(pre)); } catch (e) {}
+        return importObj(o, fs);
+      }).then(function () { return refresh(); }).then(function () {
+        msg("Backup imported. " + (gameRunning() ? "Reload the page now." : "Start the game to use it."), "ok");
+      }, function (e) { msg(e.message || String(e), "bad"); });
+    };
+    r.readAsText(file);
+  }
+  var CSS = "#fbSE{--bg:#14121c;--pn:#1c1928;--pn2:#242034;--ln:#34304a;--tx:#ecebf4;--mu:#9d9ab2;--ac:#9a87ff;--ok:#7fdca0;--bad:#ff8f8f;position:fixed;inset:0;z-index:2147483647;background:rgba(6,5,10,.78);display:flex;align-items:center;justify-content:center;padding:12px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--tx)}"
+    + "#fbSE *{box-sizing:border-box}#fbSE .bx{background:var(--bg);border:1px solid var(--ln);border-radius:14px;width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.55)}"
+    + "#fbSE header{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 12px}#fbSE header div{flex:1}#fbSE h2{margin:0;font-size:19px;font-weight:650}#fbSE .sub{margin:3px 0 0;color:var(--mu);font-size:13px}"
+    + "#fbSE .x{background:none;border:0;color:var(--mu);font-size:22px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}#fbSE .x:hover{background:var(--pn2);color:var(--tx)}"
+    + "#fbSE .tb{display:flex;flex:none;gap:6px;padding:0 20px;border-bottom:1px solid var(--ln);overflow-x:auto;overflow-y:hidden}"
+    + "#fbSE .tab{flex:none;min-height:50px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);padding:8px 12px 10px;cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;white-space:nowrap}#fbSE .tab small{font-size:11px;opacity:.7}#fbSE .tab:hover{color:var(--tx)}#fbSE .tab.on{color:var(--tx);border-bottom-color:var(--ac)}"
+    + "#fbSE .tools{display:flex;gap:10px;align-items:center;padding:12px 20px 0}#fbSE .srch{flex:1;background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:9px;padding:8px 12px;font:inherit}"
+    + "#fbSE .bd{padding:12px 20px;overflow:auto;flex:1;min-height:120px}#fbSE .card{background:var(--pn);border:1px solid var(--ln);border-radius:12px}"
+    + "#fbSE .fr{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--ln)}#fbSE .fr:last-child{border-bottom:0}#fbSE .fr.chg{background:rgba(154,135,255,.09);box-shadow:inset 3px 0 var(--ac)}"
+    + "#fbSE .fn{display:flex;flex-direction:column;min-width:0}#fbSE .fn b{font-weight:550}#fbSE .fn small{color:var(--mu);font-size:12px}#fbSE .fc{flex:none;max-width:55%}"
+    + "#fbSE .in{width:150px;background:var(--bg);border:1px solid var(--ln);color:var(--tx);border-radius:8px;padding:6px 10px;font:inherit;text-align:right}#fbSE .in:focus,#fbSE .srch:focus,#fbSE .raw:focus{outline:2px solid var(--ac);outline-offset:1px;border-color:transparent}"
+    + "#fbSE .tg{width:44px;height:25px;border-radius:99px;border:0;background:#46415e;position:relative;cursor:pointer;transition:background .15s}#fbSE .tg i{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s}#fbSE .tg.on{background:var(--ac)}#fbSE .tg.on i{transform:translateX(19px)}"
+    + "#fbSE .chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}#fbSE .chip{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--mu);cursor:pointer;font:inherit;font-size:12px}#fbSE .chip.on{background:var(--ac);border-color:var(--ac);color:#15111f;font-weight:650}"
+    + "#fbSE .ct{color:var(--mu);font-size:12px}#fbSE .empty,#fbSE .nf{text-align:center;color:var(--mu);padding:30px 10px}#fbSE .empty b{color:var(--tx);display:block;margin-bottom:4px}"
+    + "#fbSE .adv{margin:0 20px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--pn)}#fbSE .adv summary{cursor:pointer;padding:9px 14px;color:var(--mu);font-size:13px}#fbSE .adv div{padding:0 14px 12px}"
+    + "#fbSE .raw{width:100%;height:170px;background:var(--bg);color:#d7d4ea;border:1px solid var(--ln);border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;resize:vertical}"
+    + "#fbSE footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--ln);background:var(--pn)}#fbSE footer .sp{flex:1}"
+    + "#fbSE .b{font:inherit;font-weight:550;color:var(--tx);background:var(--pn2);border:1px solid var(--ln);border-radius:9px;padding:8px 14px;cursor:pointer}#fbSE .b:hover:not(:disabled){border-color:var(--ac)}#fbSE .b:disabled{opacity:.4;cursor:default}#fbSE .b.pri{background:var(--ac);border-color:var(--ac);color:#15111f}"
+    + "#fbSE .fbm{min-height:18px;padding:0 20px 8px;font-size:13px;color:var(--mu)}#fbSE .fbm.ok{color:var(--ok)}#fbSE .fbm.bad{color:var(--bad)}#fbSE .cl a{color:var(--ac)}#fbSE .where{color:var(--mu);font-size:12px;padding:0 20px 10px}"
+    + "#fbSE button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}"
+    + "@media(max-width:560px){#fbSE .fr{flex-direction:column;align-items:stretch;gap:8px}#fbSE .fc{max-width:none}#fbSE .in{width:100%;text-align:left}#fbSE .chips{justify-content:flex-start}}"
+    + "#fbSaveLnk,#fbSaveBtn{font:12px sans-serif;color:#ccc;background:rgba(0,0,0,.5);padding:5px 8px;border-radius:4px;cursor:pointer;border:0;opacity:.6}#fbSaveLnk{position:fixed;left:200px;bottom:6px;z-index:2147483646}#fbSaveLnk:hover,#fbSaveBtn:hover{opacity:1}"
+    + "#fbPick #fbSaveBtn{align-self:center;width:auto;min-height:34px;display:block;font-size:14px;background:#201b30;border:1px solid #3a3550;opacity:.8}";
+  // Classic keeps its own save on its own page, so link straight to the editor there
+  function classicLink() {
+    if (/\/legacy\//.test(location.pathname)) return el("div");
+    var a = el("a", { href: "https://reeyuki.github.io/frickbears3port/legacy/index.html#save-editor", target: "_blank", rel: "noopener", text: "Open the Classic save editor" });
+    return el("p", { "class": "where cl" }, [document.createTextNode("Playing Classic? It has its own separate save. "), a]);
+  }
+  function build() {
+    document.head.appendChild(el("style", { text: CSS }));
+    root = el("div", { id: "fbSE", role: "dialog", "aria-modal": "true", "aria-label": "Save data editor" });
+    var file = el("input", { type: "file", accept: ".json,application/json", style: "display:none" });
+    file.onchange = function () { if (file.files[0]) doImport(file.files[0]); file.value = ""; };
+    function btn(t, cls, fn) { var b = el("button", { type: "button", "class": "b " + (cls || ""), text: t }); b.onclick = fn; return b; }
+    var x = el("button", { type: "button", "class": "x", "aria-label": "Close", text: "×" }); x.onclick = close;
+    var srch = el("input", { type: "search", "class": "srch", placeholder: "Search settings", "aria-label": "Search settings" });
+    srch.oninput = function () { st.q = srch.value; applyFilter(); };
+    var adv = el("details", { "class": "adv" }, [el("summary", { text: "Advanced: edit raw data" }), el("div", {}, [el("textarea", { "class": "raw", spellcheck: "false", "aria-label": "Raw save data" }), el("div", { style: "margin-top:8px" }, [btn("Apply to form", "", applyRaw)])])]);
+    var sv = btn("Save changes", "pri sv", save), rv = btn("Revert", "rv", revert), un = btn("Undo last save", "un", undo); un.style.display = "none";
+    root.appendChild(el("div", { "class": "bx" }, [
+      el("header", {}, [el("div", {}, [el("h2", { text: "Save data editor" }), el("p", { "class": "sub" })]), x]),
+      el("div", { "class": "tb", role: "tablist" }),
+      el("div", { "class": "tools" }, [srch]),
+      el("div", { "class": "bd" }), el("div", { "class": "nf", text: "No settings match your search.", style: "display:none" }),
+      adv, el("div", { "class": "fbm" }), el("div", { "class": "where" }), classicLink(),
+      el("footer", {}, [sv, rv, un, el("span", { "class": "sp" }), btn("Export backup", "", doExport), btn("Import backup", "", function () { file.click(); }), file])
+    ]));
+    ["keydown", "keyup", "keypress"].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); if (t === "keydown" && e.key === "Escape") close(); }); });
+    root.addEventListener("mousedown", function (e) { if (e.target === root) close(); });
+  }
+  function open() { if (!root) build(); document.body.appendChild(root); refresh(); }
+  function close() { if (st.dirty && !window.confirm("Close without saving your changes?")) return; if (root && root.parentNode) root.parentNode.removeChild(root); }
+  function init() {
+    var lnk = el("button", { id: "fbSaveLnk", type: "button", text: "Save editor", title: "View, edit, export and import your save" });
+    lnk.onclick = open; document.body.appendChild(lnk);
+    if (location.hash === "#save-editor") setTimeout(open, 600);
+    var n = 0, iv = setInterval(function () {   // sit right of the patch notes link
+      var p = document.getElementById("fbNotesLnk");
+      if (p) { var r = p.getBoundingClientRect(); if (r.width) lnk.style.left = Math.round(r.right + 8) + "px"; }
+      if (++n > 40) clearInterval(iv);
+    }, 750);
+    var pn = 0, piv = setInterval(function () {
+      var pick = document.getElementById("fbPick");
+      if (pick && !document.getElementById("fbSaveBtn")) {
+        var b = el("button", { id: "fbSaveBtn", type: "button", text: "Save data editor" });
+        b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); open(); };
+        pick.appendChild(b);
+      }
+      if (pick || ++pn > 40) clearInterval(piv);
+    }, 250);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+</body>
   
   <!-- Custom PostBody code is injected here -->
   
