@@ -692,6 +692,19 @@ function fb_mark(name) { __fbCrumb(name); return 1; }
 // Touch controls (overlay lives in index.html): drag deltas on the canvas for freeroam look; 0 when touch mode is off.
 function fb_touch_dx() { var t = window.__fbTouch; if (!t || !t.on) return 0; var v = t.dx; t.dx = 0; return v; }
 function fb_touch_dy() { var t = window.__fbTouch; if (!t || !t.on) return 0; var v = t.dy; t.dy = 0; return v; }
+// One-time device check for first-launch tuning: 0 = nothing to do (desktop, or already tuned), 1 = phone/tablet, 2 = weak device
+// (<= 2 GB, <= 2 cores, or a phone with <= 4 GB). Returns non-zero only once per browser, so later setting changes are never overridden.
+function fb_device_class() {
+    try {
+        if (localStorage.getItem("fb_tuned")) return 0;
+        var ua = navigator.userAgent || "", mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+        var phone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ""));
+        var c = phone ? 1 : 0;
+        if (mem <= 2 || cores <= 2 || (phone && mem <= 4)) c = 2;
+        if (c) localStorage.setItem("fb_tuned", "1");
+        return c;
+    } catch (e) { return 0; }
+}
 function fb_touch_on() { var t = window.__fbTouch; return (t && t.on) ? 1 : 0; }
 // 2. memory samples: GML pushes its own counters, JS adds wasm heap + JS heap
 var __fbSamples = [];
@@ -784,7 +797,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "b139fc6f";
+var __FB_BUILD = "5b297bd3";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {

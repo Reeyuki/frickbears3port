@@ -742,7 +742,7 @@
 		        const BUILD = PICK === "yyc" ? "yyc" : "vm";
 		        window.__FB_CHOOSE__ = PICK !== "yyc" && PICK !== "vm";
 		        window.__FB_YYC__ = BUILD === "yyc";
-		        const SPLIT_SPEC = [["game.unx", 3], ["music.dat", 7], ["voicelines_ingame.dat", 7]];
+		        const SPLIT_SPEC = [["game.unx", 3], ["music.dat", 7], ["voicelines_ingame.dat", 8]];
 		        const SPLITS = Object.fromEntries(SPLIT_SPEC);
 		        const ALIASES = { "game.unc": "game.unx" };
 		        const splitCache = new Map();
@@ -869,7 +869,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 53086272 : 49517120, "music.dat": 128552592, "voicelines_ingame.dat": 144530396 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 54985888 : 49517120, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
@@ -2440,6 +2440,7 @@ window.__FB_YYC__ ? "7baa3aaa0b357524933ce548c31496ca" : "649dbffe0628abdd4869c9
     <script>
       (function () {
         var BASE = "https://reeyuki.github.io/frickbears3port/";
+        var REL_PAGE = "https://github.com/Reeyuki/frickbears3port/releases/latest", REL_API = "https://api.github.com/repos/Reeyuki/frickbears3port/releases/latest";
         function load() {
           var s = document.createElement("script");
           s.async = true;
@@ -2488,15 +2489,41 @@ window.__FB_YYC__ ? "7baa3aaa0b357524933ce548c31496ca" : "649dbffe0628abdd4869c9
           + "#fbPick button:hover,#fbPick button:focus-visible{transform:translateY(-3px);border-color:#8f7bff;background:#1d1830;outline:none}"
           + "#fbPick button b{font-size:20px}#fbPick button span{font-size:14px;color:#aaa8ba;line-height:1.35}"
           + "#fbPick button i{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px}"
-          + "#fbPick .ok i{background:#1f5a3a;color:#bff0d3}#fbPick .exp i{background:#6a4a12;color:#ffe2a8}#fbPick .old i{background:#34344a;color:#c9c9e0}";
+          + "#fbPick .ok i{background:#1f5a3a;color:#bff0d3}#fbPick .exp i{background:#6a4a12;color:#ffe2a8}#fbPick .old i{background:#34344a;color:#c9c9e0}"
+          + "#fbPick{background:radial-gradient(60% 60% at 50% 38%,#2a1f3d 0%,#0b0814 62%,#04040a 100%)}#fbPick h1{background:linear-gradient(90deg,#fff,#b9a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}"
+          + "#fbPick button{background:linear-gradient(160deg,#1b1730,#110e1c);box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .15s,border-color .15s,box-shadow .15s}#fbPick button:hover,#fbPick button:focus-visible{box-shadow:0 12px 30px rgba(120,90,255,.28)}"
+          + "#fbPick .apk{border-color:#2e6b4c}#fbPick .apk:hover,#fbPick .apk:focus-visible{border-color:#3ddc84;background:linear-gradient(160deg,#16301f,#0f1c17)}#fbPick .apk i{background:#14532d;color:#b9f6d2}#fbPick .apk em{font-style:normal;font-size:12px;color:#7fd8a6;min-height:16px}"
+          + "#fbPick .ft{font-size:12px;color:#77758a;text-align:center;max-width:620px;line-height:1.5}#fbPick .ft a{color:#a99bff}#fbPick.droid .apk{order:-1;border-color:#3ddc84}";
         document.head.appendChild(css);
         var d = document.createElement("div");
         d.id = "fbPick";
         d.innerHTML = '<h1>Frickbears 3</h1><p class="s">Choose which version to play</p><div class="row">'
           + '<button class="ok" data-v="vm"><i>Recommended</i><b>Latest (stable)</b><span>Newest game with the 4 Layers Down update. Works on all devices.</span></button>'
           + '<button class="exp" data-v="yyc"><i>Experimental</i><b>Latest (faster)</b><span>Same newest game on a faster engine build. Less stable: may crash or fail to load.</span></button>'
-          + '<button class="old" data-v="classic"><i>Old version</i><b>Classic</b><span>The game as it was before the 4 Layers Down update.</span></button></div>';
-        d.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button"); if (b) pick(b.getAttribute("data-v")); });
+          + '<button class="old" data-v="classic"><i>Old version</i><b>Classic</b><span>The game as it was before the 4 Layers Down update.</span></button>'
+          + '<button class="apk" data-v="apk"><i>Android app</i><b>Download APK</b><span>Native Android version with touch controls. Needs a 64-bit phone or tablet and about 1 GB free.</span><em id="fbApkInfo">Checking latest release...</em></button></div>'
+          + '<p class="ft">Install the APK by opening it and allowing installs from this source. All downloads: <a href="' + REL_PAGE + '" target="_blank" rel="noopener">GitHub releases</a>.</p>';
+        if (/Android/i.test(navigator.userAgent || "")) d.className = "droid";
+        var apkUrl = REL_PAGE;
+        function fmt(n) { return n > 1048576 ? (n / 1048576 >= 100 ? Math.round(n / 1048576) : (n / 1048576).toFixed(1)) + " MB" : Math.round(n / 1024) + " KB"; }
+        function showApk(r) {
+          var el = d.querySelector("#fbApkInfo"); if (!el) return;
+          var a = r && (r.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
+          if (!a) { el.textContent = "No APK published yet. Tap to open the releases page."; return; }
+          apkUrl = a.browser_download_url;
+          el.textContent = (r.tag_name || r.name || "latest") + " \u00b7 " + fmt(a.size) + " \u00b7 " + new Date(r.published_at || a.updated_at).toLocaleDateString();
+        }
+        (function () {
+          var K = "fb_apk_rel", cached = null;
+          try { cached = JSON.parse(sessionStorage.getItem(K) || "null"); } catch (e) {}
+          if (cached) { showApk(cached); return; }
+          if (!window.fetch) { showApk(null); return; }
+          fetch(REL_API, { headers: { Accept: "application/vnd.github+json" } })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (j) { try { sessionStorage.setItem(K, JSON.stringify(j)); } catch (e) {} showApk(j); })
+            .catch(function () { var el = d.querySelector("#fbApkInfo"); if (el) el.textContent = "Tap to open the releases page."; });
+        })();
+        d.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button"); if (!b) return; if (b.getAttribute("data-v") === "apk") { try { window.open(apkUrl, "_blank", "noopener"); } catch (e) { window.location.href = apkUrl; } return; } pick(b.getAttribute("data-v")); });
         document.body.appendChild(d);
       })();
     </script>
@@ -2764,12 +2791,18 @@ document.getElementById("fbStart").addEventListener("click", function () {
 <script>
 /* FB-PATCH-NOTES: optional patch notes + click guide overlay (player can switch the auto-popup off) */
 (function () {
-  var NOTES_VERSION = "2026-12-08";
+  var NOTES_VERSION = "2026-12-09";
   var NOTES = [
+    { date: "9 Dec 2026", title: "Game update 2.2.4", items: [
+      "Updated to the official 2.2.4 build: four new animatronics (DJ Music Man, Ralph, Foxy.EXE, Endoplush), skin modding support and many new sounds, art and concept art.",
+      "All fixes from hotfixes 2.2.1 to 2.2.4: right TV, window blinds hitbox, Foxy anti-cheese, Mangle, Ennard, Happy Frog, Bonnet, Mimic, Salvage, Nightmare boss and Endo Chase fixes, plus many mod and skin fixes.",
+      "Balance changes: Withered Freddy, Funtime Foxy, Bonnet, Orville, El Chip's shop and Ladies' Night 2 were retuned. Foxy no longer gives tokens in anti-cheese mode.",
+      "Our web fixes (crash guards, loading, touch controls, mod loading in the browser) were kept on top of the new version."] },
     { date: "8 Dec 2026", title: "Save editor and graphics", items: [
       "New Save data editor (button at the bottom left and on the version chooser): view and edit your save, export a backup file and import it again. Works with the in-game Export Save file.",
       "More graphics quality options in the video settings.",
-      "Potato mode can now switch itself on when the game runs slowly on your device (can be turned off in the video settings)."] },
+      "Potato mode can now switch itself on when the game runs slowly on your device (can be turned off in the video settings).",
+      "Phones, tablets and weak devices now start with lighter graphics settings on their first launch (you can change them any time)."] },
     { date: "7 Dec 2026", title: "Stability update", items: [
       "Fixed a black or broken game on some Chromebooks and older graphics cards: the game now tells you to turn on hardware acceleration instead of crashing.",
       "Old browsers (old Safari / Chrome) now see a clear \"please update your browser\" message instead of a crash screen.",

@@ -1,0 +1,36 @@
+# Runs when an APK is attached to a GitHub release (see tools/release_apk.sh in the source repo).
+# GameMaker cannot be built on GitHub-hosted runners (no licence / runtime), so the APK is built locally
+# and uploaded; this workflow then verifies it and attaches a SHA256SUMS.txt asset to the release.
+name: APK release checks
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to check
+        required: true
+permissions:
+  contents: write
+jobs:
+  checksums:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Download APK assets
+        run: |
+          mkdir dl && cd dl
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' || { echo "No APK on $TAG, nothing to do"; exit 0; }
+      - name: Verify APKs are real zips
+        run: |
+          cd dl 2>/dev/null || exit 0
+          for f in *.apk; do [ -e "$f" ] || exit 0; unzip -tq "$f" >/dev/null && unzip -l "$f" | grep -q AndroidManifest.xml || { echo "::error::$f is not a valid APK"; exit 1; }; done
+      - name: Upload SHA256SUMS.txt
+        run: |
+          cd dl 2>/dev/null || exit 0
+          ls *.apk >/dev/null 2>&1 || exit 0
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
