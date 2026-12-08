@@ -1,6 +1,6 @@
 # Frickbears 3 web port
 
-Browser port of *Frickbears 3* (with the *4 Layers Down* update). Play it at <https://reeyuki.github.io/frickbears3port/>.
+Browser port of *Frickbears 3* (with the *4 Layers Down* update). Play it at <https://reeyuki.github.io/frickbears3port/> or <https://cdn.jsdelivr.net/gh/Reeyuki/frickbears3port@main/index.svg> <https://fastly.jsdelivr.net/gh/Reeyuki/frickbears3port@main/index.svg>
 Bug reports: <https://github.com/Reeyuki/frickbears3port/issues>.
 
 ## Automatic bug reporter
