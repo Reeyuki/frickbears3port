@@ -2128,13 +2128,13 @@ window.__FB_YYC__ ? "45ca13b4f0ca7cb4c4aede231961cd12" : "649dbffe0628abdd4869c9
         wallpaperContainer.style.display = "block";
 
         let configStyle = '<style type="text/css">' +
-          'body { color: white; font-family: Averta, -apple-system, "Segoe UI", system-ui, sans-serif; font-style: normal; font-size: 10px; }' +
+          'body { color: white; font-family: Averta, -apple-system, "Segoe UI", system-ui, sans-serif; font-style: normal; font-size: 16px; }' +
           '.config-row { display: flex; justify-content: flex-start; align-items: center; padding: .5em; }' +
           '.config-row > label { flex: 1 }' +
           '.config-row > input { flex: initial; }' +
           '.config-row > textarea { flex: 1; }' +
-          '.config-row-label { font-size: 12px; font-weight: 600; }' +
-          'button { padding: 8px 16px; border-radius: 4px; background-color: unset; border-color: rgb(199, 159, 234); color: rgb(199, 159, 234); }' +
+          '.config-row-label { font-size: 16px; font-weight: 600; }' +
+          'button { padding: 8px 16px; border-radius: 4px; background-color: unset; border-color: #fa1e4e; color: #fff; font-size: 16px; }' +
           '</style>';
         let configHTML = '<html><head><title></title>' + configStyle + '</head><body>' +
           '<div class="wallpaper-header"><h1>Live Wallpaper Configurator</h1><button id="wallpaper-reset-parameters">Reset parameters</button></div>' +
@@ -2482,18 +2482,20 @@ window.__FB_YYC__ ? "45ca13b4f0ca7cb4c4aede231961cd12" : "649dbffe0628abdd4869c9
         }
         if (!window.__FB_CHOOSE__) { load(); return; }
         var css = document.createElement("style");
-        css.textContent = "#fbPick{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(56% 56% at 50% 43%,#1c1726 0%,#060612 100%);color:#eee;font-family:Arial,sans-serif;padding:16px;box-sizing:border-box;overflow:auto}"
-          + "#fbPick h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.04em}#fbPick p.s{margin:0;color:#9a98a8;font-size:15px}"
-          + "#fbPick .row{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;max-width:1000px}"
-          + "#fbPick button{width:290px;min-height:150px;padding:18px 16px;border-radius:14px;border:2px solid #3a3550;background:#15121f;color:#eee;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;transition:transform .12s,border-color .12s,background .12s}"
-          + "#fbPick button:hover,#fbPick button:focus-visible{transform:translateY(-3px);border-color:#8f7bff;background:#1d1830;outline:none}"
-          + "#fbPick button b{font-size:20px}#fbPick button span{font-size:14px;color:#aaa8ba;line-height:1.35}"
-          + "#fbPick button i{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px}"
-          + "#fbPick .ok i{background:#1f5a3a;color:#bff0d3}#fbPick .exp i{background:#6a4a12;color:#ffe2a8}#fbPick .old i{background:#34344a;color:#c9c9e0}"
-          + "#fbPick{background:radial-gradient(60% 60% at 50% 38%,#2a1f3d 0%,#0b0814 62%,#04040a 100%)}#fbPick h1{background:linear-gradient(90deg,#fff,#b9a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}"
-          + "#fbPick button{background:linear-gradient(160deg,#1b1730,#110e1c);box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .15s,border-color .15s,box-shadow .15s}#fbPick button:hover,#fbPick button:focus-visible{box-shadow:0 12px 30px rgba(120,90,255,.28)}"
-          + "#fbPick .apk{border-color:#2e6b4c}#fbPick .apk:hover,#fbPick .apk:focus-visible{border-color:#3ddc84;background:linear-gradient(160deg,#16301f,#0f1c17)}#fbPick .apk i{background:#14532d;color:#b9f6d2}#fbPick .apk em{font-style:normal;font-size:12px;color:#7fd8a6;min-height:16px}"
-          + "#fbPick .ft{font-size:12px;color:#77758a;text-align:center;max-width:620px;line-height:1.5}#fbPick .ft a{color:#a99bff}#fbPick.droid .apk{order:-1;border-color:#3ddc84}";
+        css.textContent = "#fbPick{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#101012;color:#f4f4f5;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:24px;box-sizing:border-box;overflow:auto}"
+          + "#fbPick h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:0;color:#fff}"
+          + "#fbPick p.s{margin:0;color:#d0d0d6;font-size:20px}"
+          + "#fbPick .row{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;max-width:1100px}"
+          + "#fbPick button{width:300px;min-height:170px;padding:20px;border-radius:10px;border:2px solid #44444b;background:#1b1b1e;color:#f4f4f5;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:10px;align-items:flex-start;justify-content:flex-start;text-align:left}"
+          + "#fbPick button:hover,#fbPick button:focus-visible{border-color:#fa1e4e;background:#232327;outline:none}"
+          + "#fbPick button:focus-visible{outline:3px solid #fff;outline-offset:2px}"
+          + "#fbPick button b{font-size:24px;line-height:1.2}"
+          + "#fbPick button span{font-size:17px;color:#d0d0d6;line-height:1.45}"
+          + "#fbPick button i{font-style:normal;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 10px;border-radius:6px}"
+          + "#fbPick .ok i{background:#bff0d3;color:#0b3a22}#fbPick .exp i{background:#ffd98a;color:#4a3000}#fbPick .old i{background:#d8d8de;color:#222}"
+          + "#fbPick .apk{border-color:#2e8a5c}#fbPick .apk:hover,#fbPick .apk:focus-visible{border-color:#3ddc84}#fbPick .apk i{background:#b9f6d2;color:#06391d}#fbPick .apk em{font-style:normal;font-size:16px;color:#8be0b0;min-height:20px}"
+          + "#fbPick .ft{font-size:16px;color:#c4c4ca;text-align:center;max-width:680px;line-height:1.6}#fbPick .ft a{color:#fff;text-decoration:underline}#fbPick.droid .apk{order:-1;border-color:#3ddc84}"
+          + "@media (max-width:640px){#fbPick button{width:100%;min-height:0}}";
         document.head.appendChild(css);
         var d = document.createElement("div");
         d.id = "fbPick";
