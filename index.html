@@ -1182,6 +1182,8 @@
             //text = text.replace(/</g, "&lt;");
             //text = text.replace(/>/g, "&gt;");
             //text = text.replace('\n', '<br>', 'g');
+            // harmless engine spam while audio is still initialising (hundreds of lines during load)
+            if (typeof text === "string" && text.indexOf("Prevented call into an uninitialised yyal") >= 0) return;
             console.log(text);
             if (text === "Entering main loop.") {
               // It seems that this text ensures game is loaded.
