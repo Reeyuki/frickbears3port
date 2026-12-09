@@ -2885,6 +2885,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
     + "#fbNotes ul{margin:4px 0 0;padding-left:20px}#fbNotes li{margin:3px 0}"
     + "#fbNotes a{color:#9fb4ff}#fbNotes .note{color:#aaa8ba;font-style:italic;margin:6px 0 10px}"
     + "#fbNotes .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid #3a3550;font-size:13px;color:#bbb}"
+    + "#fbNotes .foot .se{font:inherit;font-size:13px;color:#eee;background:#201b30;border:1px solid #3a3550;border-radius:8px;padding:6px 12px;cursor:pointer}#fbNotes .foot .se:hover{border-color:#8f7bff}"
     + "#fbNotes .foot label{display:flex;gap:7px;align-items:center;cursor:pointer}"
     + "#fbNotes .x{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#ccc;font-size:22px;cursor:pointer}"
     + "#fbNotes .x:hover{background:#2c2548}"
@@ -2956,7 +2957,9 @@ document.getElementById("fbStart").addEventListener("click", function () {
     chk.onchange = function () { lsSet("fb_notes_auto", chk.checked ? "1" : "0"); };
     var foot = el("div", { "class": "foot" }, [
       el("label", {}, [chk, document.createTextNode("Show patch notes when there is a new update")]),
+      el("button", { type: "button", "class": "se", text: "Save data editor", title: "View, edit, export and import your save" }),
       el("span", { text: "Esc to close" })]);
+    foot.querySelector(".se").onclick = function () { if (window.__fbSave && window.__fbSave.open) { close(); window.__fbSave.open(); } };
     var x = el("button", { type: "button", "class": "x", "aria-label": "Close", text: "×" });
     x.onclick = close;
     var box = el("div", { "class": "box" }, [x, el("div", { "class": "tabs", role: "tablist" }, [tabN, tabG]), bodyEl, foot]);
@@ -3105,7 +3108,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
     if (!jobs.length) return Promise.reject(new Error("The backup contains no save data."));
     return jobs.reduce(function (p, j) { return p.then(function () { return write(j[0], j[1], j[2]); }); }, Promise.resolve()).then(function () { return done; });
   }
-  window.__fbSave = { list: list, write: write, remove: remove, toText: toText, toBytes: toBytes, exportObj: exportObj, importObj: importObj, split: split };
+  window.__fbSave = { open: open, list: list, write: write, remove: remove, toText: toText, toBytes: toBytes, exportObj: exportObj, importObj: importObj, split: split };
 
   // ---------- UI ----------
   var LABEL = {
@@ -3298,14 +3301,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
   function open() { if (!root) build(); document.body.appendChild(root); refresh(); }
   function close() { if (st.dirty && !window.confirm("Close without saving your changes?")) return; if (root && root.parentNode) root.parentNode.removeChild(root); }
   function init() {
-    var lnk = el("button", { id: "fbSaveLnk", type: "button", text: "Save editor", title: "View, edit, export and import your save" });
-    lnk.onclick = open; document.body.appendChild(lnk);
     if (location.hash === "#save-editor") setTimeout(open, 600);
-    var n = 0, iv = setInterval(function () {   // sit right of the patch notes link
-      var p = document.getElementById("fbNotesLnk");
-      if (p) { var r = p.getBoundingClientRect(); if (r.width) lnk.style.left = Math.round(r.right + 8) + "px"; }
-      if (++n > 40) clearInterval(iv);
-    }, 750);
     var pn = 0, piv = setInterval(function () {
       var pick = document.getElementById("fbPick");
       if (pick && !document.getElementById("fbSaveBtn")) {
