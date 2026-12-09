@@ -869,7 +869,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 54985888 : 51269024, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51269024 : 54985888, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
@@ -1531,18 +1531,18 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "fb2b0df02b1f574c9d1b472a35213de5" : "735372b225d03f0eb8f7c28215d4b415",
+        return [ window.__FB_YYC__ ? "fb2b0df02b1f574c9d1b472a35213de5" : "c8d6752392d57129a8ad0a46de23612c",
 window.__FB_YYC__ ? "71179a3aefd1d29c78265530d6dfdb6c" : "8a63a9bae1c85aa83f3140e38e7d655d",
 window.__FB_YYC__ ? "df98710aaed83d1afd676f67671f5339" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "45ca13b4f0ca7cb4c4aede231961cd12" : "649dbffe0628abdd4869c99c59cd88a5",
+window.__FB_YYC__ ? "45ca13b4f0ca7cb4c4aede231961cd12" : "74555623b185e032e2da2d7972d44128",
 "42304bea0b48e82905ef34b9097222f1",
-"77416c55f0b0f440dba26fb3d0a2f6f2",
-"2bc5afbda8c38dda1edf4e002e8e6366",
-"01c361bbe387df4588ae66e6ca4efbe3",
-"ceef272ead137d9d22a01d30157ef745",
-"8ef1af14d711ab725e24aae37fd9fc45",
-"8b2ba70194f5f3316b1cc3d3e37cdd4b",
+"14be39f9538e1066269dd87b59a00a45",
+"ef13c1a506d03c0e45dbc6e9cec9339c",
+"459567fa1687d7989dee7605ce7faab0",
+"44ed7846448327c9518dcfbd50ef371a",
+"1351ebdd84c055b716c816148ed0d30d",
+"894d6a0b9871a09c260d056753121de5",
 "199e47aacb2d6b22704759d046a2c9ac",
 "64c36b50970ed621ea734bc96e64ce17",
 "bd6a990d866dca129cca3afc1b50f213",
