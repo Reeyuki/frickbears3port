@@ -712,7 +712,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "e65defbc-yyc";
+var __FB_BUILD = "3e3d358c-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -768,7 +768,15 @@ try {
         var r = e.reason, m;
         if (r && r.message) m = r.message;
         else if (typeof r === "string") m = r;
-        else { try { m = JSON.stringify(r, Object.getOwnPropertyNames(Object(r))); } catch (x) { m = ""; } if (!m || m === "{}") m = Object.prototype.toString.call(r) + (r && r.constructor ? " " + r.constructor.name : ""); }
+        else {
+            try { m = JSON.stringify(r, Object.getOwnPropertyNames(Object(r))); } catch (x) { m = ""; }
+            if (!m || m === "{}") m = Object.prototype.toString.call(r) + (r && r.constructor ? " " + r.constructor.name : "");
+            // "[object Object]" reports are useless: add stack and own keys so the real error is visible
+            if (/^\[object /.test(m) || m === "[object Object]") {
+                try { if (r && r.stack) m += "\n" + r.stack; } catch (x) {}
+                try { var ks = Object.keys(Object(r)); if (ks.length) m += " keys=" + ks.join(","); } catch (x) {}
+            }
+        }
         __fbWasmErr(m, r);
     });
 } catch (x) {}
