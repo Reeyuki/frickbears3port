@@ -2537,29 +2537,39 @@ window.__FB_YYC__ ? "f383087191cb70c1c21798211c585621" : "74555623b185e032e2da2d
         }
         if (!window.__FB_CHOOSE__) { load(); return; }
         var css = document.createElement("style");
-        css.textContent = "#fbPick{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#101010;color:#f4f4f4;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:24px;box-sizing:border-box;overflow:auto}"
-          + "#fbPick h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:0;color:#fff}"
-          + "#fbPick p.s{margin:0;color:#d0d0d0;font-size:20px}"
-          + "#fbPick .row{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;max-width:1100px}"
-          + "#fbPick button{width:300px;min-height:170px;padding:20px;border-radius:10px;border:2px solid #444444;background:#1b1b1b;color:#f4f4f4;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:10px;align-items:flex-start;justify-content:flex-start;text-align:left}"
-          + "#fbPick button:hover,#fbPick button:focus-visible{border-color:#fa1e4e;background:#232323;outline:none}"
-          + "#fbPick button:focus-visible{outline:3px solid #fff;outline-offset:2px}"
-          + "#fbPick button b{font-size:24px;line-height:1.2}"
-          + "#fbPick button span{font-size:17px;color:#d0d0d0;line-height:1.45}"
-          + "#fbPick button i{font-style:normal;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 10px;border-radius:6px}"
-          + "#fbPick .ok i{background:#bff0d3;color:#0b3a22}#fbPick .exp i{background:#ffd98a;color:#4a3000}#fbPick .old i{background:#d8d8de;color:#222}"
-          + "#fbPick .apk{border-color:#2e8a5c}#fbPick .apk:hover,#fbPick .apk:focus-visible{border-color:#3ddc84}#fbPick .apk i{background:#b9f6d2;color:#06391d}#fbPick .apk em{font-style:normal;font-size:16px;color:#8be0b0;min-height:20px}"
-          + "#fbPick .ft{font-size:16px;color:#c4c4c4;text-align:center;max-width:680px;line-height:1.6}#fbPick .ft a{color:#fff;text-decoration:underline}#fbPick.droid .apk{order:-1;border-color:#3ddc84}"
-          + "@media (max-width:640px){#fbPick button{width:100%;min-height:0}}";
+        css.textContent = "#fbPick{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:28px;background:#0b0b0b;color:#e8e8e8;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;padding:40px 22px 28px;box-sizing:border-box;overflow:auto;-webkit-overflow-scrolling:touch}"
+          + "#fbPick .hd{width:min(720px,100%)}"
+          + "#fbPick h1{margin:0;font-size:clamp(34px,7vw,64px);font-weight:900;letter-spacing:.02em;line-height:1;text-transform:uppercase;color:#f2f2f2}"
+          + "#fbPick h1 em{font-style:normal;color:#fa1e4e}"
+          + "#fbPick p.s{margin:14px 0 0;color:#7d7d7d;font-size:13px;letter-spacing:.14em;text-transform:uppercase}"
+          + "#fbPick .row{display:flex;flex-direction:column;width:min(720px,100%);border-bottom:1px solid #262626}"
+          + "#fbPick .row button{position:relative;display:grid;grid-template-columns:44px 1fr auto;column-gap:6px;align-items:baseline;width:100%;padding:18px 16px 18px 14px;border:0;border-top:1px solid #262626;border-radius:0;background:none;color:#e8e8e8;cursor:pointer;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}"
+          + "#fbPick .row button::before{content:'';position:absolute;left:0;top:-1px;bottom:0;width:3px;background:#fa1e4e;transform:scaleY(0);transition:transform .08s linear}"
+          + "#fbPick .row button:hover,#fbPick .row button:focus-visible{background:#141414;outline:none}"
+          + "#fbPick .row button:hover::before,#fbPick .row button:focus-visible::before{transform:none}"
+          + "#fbPick .row button:hover b,#fbPick .row button:focus-visible b{color:#fa1e4e}"
+          + "#fbPick .row button:active{background:#1a1a1a}"
+          + "#fbPick .row button .n{color:#555;font-size:13px}"
+          + "#fbPick .row button .t{display:flex;flex-direction:column;gap:6px;min-width:0}"
+          + "#fbPick .row button b{font-size:clamp(18px,2.6vw,22px);font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#f2f2f2}"
+          + "#fbPick .row button span{font-size:13px;line-height:1.55;color:#8c8c8c;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}"
+          + "#fbPick .row button i{font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6a6a6a;white-space:nowrap}"
+          + "#fbPick .row button.ok i{color:#fa1e4e}#fbPick .row button.exp i{color:#d9a13b}#fbPick .row button.apk i{color:#4fbf84}"
+          + "#fbPick .apk em{font-style:normal;font-size:12px;color:#4fbf84}"
+          + "#fbPick .ft{width:min(720px,100%);margin:0;font-size:12px;color:#6a6a6a;line-height:1.7;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}#fbPick .ft a{color:#a8a8a8;text-decoration:underline;text-underline-offset:3px}"
+          + "#fbPick.droid .row button.apk{order:-1}"
+          + "#fbPick>button{font:12px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#a8a8a8;cursor:pointer;border-radius:0;border:1px solid #2c2c2c;background:none;padding:6px 12px}#fbPick>button:hover{color:#fff;border-color:#555}"
+          + "@media (max-width:560px){#fbPick{justify-content:flex-start;padding-top:28px}#fbPick .row button{grid-template-columns:30px 1fr;padding:15px 12px 15px 8px}#fbPick .row button i{grid-column:2;margin-top:8px}}"
+          + "@media (prefers-reduced-motion:reduce){#fbPick .row button::before{transition:none}}";
         document.head.appendChild(css);
         var d = document.createElement("div");
         d.id = "fbPick";
-        d.innerHTML = '<h1>Frickbears 3</h1><p class="s">Choose which version to play</p><div class="row">'
-          + '<button class="ok" data-v="vm"><i>Recommended</i><b>Latest (stable)</b><span>Newest game with the 4 Layers Down update. Works on all devices.</span></button>'
-          + '<button class="exp" data-v="yyc"><i>Experimental</i><b>Latest (faster)</b><span>Same newest game on a faster engine build. Less stable: may crash or fail to load.</span></button>'
-          + '<button class="old" data-v="classic"><i>Old version</i><b>Classic</b><span>The game as it was before the 4 Layers Down update.</span></button>'
-          + '<button class="apk" data-v="apk"><i>Android app</i><b>Download APK</b><span>Native Android version with touch controls. Needs a 64-bit phone or tablet and about 1 GB free.</span><em id="fbApkInfo">Checking latest release...</em></button></div>'
-          + '<p class="ft">Install the APK by opening it and allowing installs from this source. All downloads: <a href="' + REL_PAGE + '" target="_blank" rel="noopener">GitHub releases</a>.</p>';
+        d.innerHTML = '<div class="hd"><h1>Frickbears <em>3</em></h1><p class="s">Select version</p></div><div class="row">'
+          + '<button class="ok" data-v="vm"><span class="n">01</span><span class="t"><b>Latest (stable)</b><span>Newest game with the 4 Layers Down update. Works on all devices.</span></span><i>Recommended</i></button>'
+          + '<button class="exp" data-v="yyc"><span class="n">02</span><span class="t"><b>Latest (faster)</b><span>Same newest game on a faster engine build. Less stable: may crash or fail to load.</span></span><i>Experimental</i></button>'
+          + '<button class="old" data-v="classic"><span class="n">03</span><span class="t"><b>Classic</b><span>The game as it was before the 4 Layers Down update.</span></span><i>Old version</i></button>'
+          + '<button class="apk" data-v="apk"><span class="n">04</span><span class="t"><b>Android app</b><span>Native Android version with touch controls. Needs a 64-bit phone or tablet and about 1 GB free.</span><em id="fbApkInfo">Checking latest release...</em></span><i>APK</i></button>'
+          + '</div><p class="ft">Install the APK by opening it and allowing installs from this source. All downloads: <a href="' + REL_PAGE + '" target="_blank" rel="noopener">GitHub releases</a>.</p>';
         if (/Android/i.test(navigator.userAgent || "")) d.className = "droid";
         var apkUrl = REL_PAGE;
         function fmt(n) { return n > 1048576 ? (n / 1048576 >= 100 ? Math.round(n / 1048576) : (n / 1048576).toFixed(1)) + " MB" : Math.round(n / 1024) + " KB"; }
