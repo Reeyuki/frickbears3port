@@ -4,7 +4,7 @@ q+=R.total;z+=R.loaded;B++}q=Math.ceil(q*k.Uj/B);k.setStatus&&k.setStatus(`Downl
 q;this.audio=z}function p(v){if(!v)throw"Loading data file failed."+Error().stack;if(v.constructor.name!==ArrayBuffer.name)throw"bad input to processPackageData"+Error().stack;v=new Uint8Array(v);n.prototype.Di=v;v=a.files;for(var q=0;q<v.length;++q)n.prototype.xi[v[q].filename].onload();k.removeRunDependency("datafile_runner.data")}k.FS_createPath("/","assets",!0, !0);ModuleName().FS_createPath("/assets","texgroup_renders",!0, !0);ModuleName().FS_createPath("/assets","texgroup_conceptart",!0, !0);ModuleName().FS_createPath("/assets","frickmods",!0, !0);ModuleName().FS_createPath("/assets","texgroup_buildingtextures",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbending",!0, !0);ModuleName().FS_createPath("/assets","texgroup_deathscreen",!0, !0);ModuleName().FS_createPath("/assets","texgroup_fbjumpscare",!0, !0);n.prototype={xi:{},open:function(v,q){this.name=q;this.xi[q]=this;k.addRunDependency(`fp ${this.name}`)},send:function(){},onload:function(){this.finish(this.Di.subarray(this.start,
 this.end))},finish:function(v){k.FS_createDataFile(this.name,null,v,!0,!0,!0);k.removeRunDependency(`fp ${this.name}`);this.xi[this.name]=null}};for(var r=a.files,u=0;u<r.length;++u)(new n(r[u].start,r[u].end,r[u].audio||0)).open("GET",r[u].filename);k.addRunDependency("datafile_runner.data");k.Lk||(k.Lk={});k.Lk["runner.data"]={Ul:!1};h?(p(h),h=null):g=p}"object"===typeof window?window.encodeURIComponent(window.location.pathname.toString().substring(0,window.location.pathname.toString().lastIndexOf("/"))+
 "/"):"undefined"===typeof process&&"undefined"!==typeof location&&encodeURIComponent(location.pathname.toString().substring(0,location.pathname.toString().lastIndexOf("/"))+"/");"function"!==typeof k.locateFilePackage||k.locateFile||(k.locateFile=k.locateFilePackage,l("warning: you defined Module.locateFilePackage, that has been renamed to Module.locateFile (using your locateFilePackage for now)"));var e=k.locateFile?k.locateFile("runner.data",""):"runner.data",f=a.remote_package_size,g=null,h=k.getPreloadedPackage?
-k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":287022,"audio":0},{"filename":"/assets/leveldata2.txt","start":287022,"end":450127,"audio":0},{"filename":"/assets/leveldata5.txt","start":450127,"end":642435,"audio":0},{"filename":"/assets/leveldata1.txt","start":642435,"end":735051,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":735051,"end":4513759,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4513759,"end":6663147,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6663147,"end":6822402,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6822402,"end":7027547,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7027547,"end":10958852,"audio":0}],"remote_package_size":10958852,"package_uuid":"229cecca-5360-49ba-82ba-8e428fa12108"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
+k.getPreloadedPackage(e,f):null;h||b(e,f,function(n){g?(g(n),g=null):h=n},c);k.calledRun?d():(k.preRun||(k.preRun=[]),k.preRun.push(d))}({"files":[{"filename":"/assets/trailer_recorder.js","start":0,"end":3732,"audio":0},{"filename":"/assets/leveldata4.txt","start":3732,"end":108381,"audio":0},{"filename":"/assets/leveldata3.txt","start":108381,"end":245957,"audio":0},{"filename":"/assets/options.ini","start":245957,"end":246077,"audio":0},{"filename":"/assets/mod_fs.js","start":246077,"end":289636,"audio":0},{"filename":"/assets/leveldata2.txt","start":289636,"end":452741,"audio":0},{"filename":"/assets/leveldata5.txt","start":452741,"end":645049,"audio":0},{"filename":"/assets/leveldata1.txt","start":645049,"end":737665,"audio":0},{"filename":"/assets/frickmods/supersonic.zip","start":737665,"end":4516373,"audio":0},{"filename":"/assets/frickmods/x.zip","start":4516373,"end":6665761,"audio":0},{"filename":"/assets/frickmods/2011x.zip","start":6665761,"end":6825016,"audio":0},{"filename":"/assets/frickmods/tails.zip","start":6825016,"end":7030161,"audio":0},{"filename":"/assets/frickmods/vee.zip","start":7030161,"end":10961466,"audio":0}],"remote_package_size":10961466,"package_uuid":"88a96bdf-dcb6-43ac-9ee6-167ea42229ae"});this.doGMLCallback=function(a,b){b=JSON.stringify(b);var c=aa(b)+1,d=m(c);t(b,w,d,c);console.log("AddAsyncMethod="+g_pAddAsyncMethod+", methodToCall="+a+", stringOnWasmHeap="+d+", argsAsJSON="+b);k.dynCall("vii",g_pAddAsyncMethod,[a,d])};
 this.triggerAdPrefix=function(a,b,c,d,e){var f=m(80),g=f+16,h=f+32,n=f+48,p=f+64;ba(f+0,a,16);ba(g,b,16);ba(h,c,16);ba(n,d,16);ba(p,e,16);return f};this.ModuleName=function(){return k};this.triggerAdPostfix=function(a){ca(a)};this.triggerPaymentPrefix=function(a){var b=m(16);ba(b,a,16);return b};this.triggerPaymentPostfix=function(a){ca(a)};var ea=null,fa=[],ha=null,ia=null,ja=null,ka=null,la=null;function ma(){ea&&("visible"===document.visibilityState?ea.resume():ea.suspend())}var na=void 0,oa=void 0;
 this.gx_set_default_unhandled_exception_handler=function(a,b){na=a;oa=b;hasJSExceptionHandler=function(){return!0};doJSExceptionHandler=function(c){na(JSON.parse(c),oa)}};var pa=void 0;this.OGX_startDRMCheck=function(){pa&&k.dynCall("v",pa)};var qa=void 0,ra=void 0,sa=void 0,ta=void 0;this.GM_pause=function(){qa&&k.dynCall("v",qa)};this.GM_unpause=function(){ra&&k.dynCall("v",ra)};this.GM_tick=function(){sa&&k.dynCall("vd",sa,[performance.now()])};
 this.GM_is_multiplayer=function(){return ta?k.dynCall("i",ta):0};var ua=void 0,wa=void 0;this.GM_get_view_status=function(){var a=void 0;if(ua){var b=k.dynCall("i",ua);a=b?x(w,b):"";a=JSON.parse(a);ca(b)}return a};this.GM_set_view_status=function(a){if(wa){a=JSON.stringify(a);var b=aa(a)+1,c=m(b);t(a,w,c,b);console.log("GM_set_view_status="+wa+", stringOnWasmHeap="+c+", argsAsJSON="+a);k.dynCall("vi",wa,[c])}};var xa=[],ya=!1,za=!1;
@@ -571,6 +571,36 @@ async function __mfsHandleFiles(fileList, kind) {
     }
 }
 
+// Install a mod from pasted text (for networks/schools that block mod sites): a direct link to the .zip, or the zip as base64
+async function __mfsFromText(text) {
+    __mfs.status = 1; __mfs.message = "";
+    try {
+        text = String(text || "").trim();
+        if (!text) throw new Error("Nothing pasted");
+        var blob;
+        if (/^https?:\/\//i.test(text)) {
+            var r;
+            try { r = await fetch(text.split(/\s+/)[0]); } catch (e) { throw new Error("Could not download that link (blocked or no CORS). Paste the base64 code instead."); }
+            if (!r.ok) throw new Error("Download failed: HTTP " + r.status);
+            blob = await r.blob();
+        } else {
+            var b64 = text.replace(/^data:[^,]*,/, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+            var bin;
+            try { bin = atob(b64); } catch (e) { throw new Error("That text is not a link or valid base64"); }
+            var u8 = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            blob = new Blob([u8]);
+        }
+        var z = await __mfsReadZip(blob);
+        var names = await __mfsInstall(z);
+        __mfs.message = names.join(", ") + " (" + __mfs.report + ")";
+        __mfs.status = 2;
+    } catch (e) {
+        __mfs.message = (e && e.message) ? e.message : "Install failed";
+        __mfs.status = -1;
+    }
+}
+
 function mod_fs_init() {
     if (!__mfs.started) { __mfs.started = true; __mfsLoadAll(); }
     return 1;
@@ -602,6 +632,7 @@ function mod_fs_pick(kind) {
         var needTap = false;
         try { if (navigator.userActivation && !navigator.userActivation.isActive) needTap = true; } catch (e) {}
         try { if (window.matchMedia && matchMedia("(pointer:coarse)").matches) needTap = true; } catch (e) {}
+        if (kind !== "folder") needTap = true;
         if (needTap) {
             var ov = document.createElement("div");
             ov.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483646;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-family:sans-serif;color:#fff";
@@ -611,7 +642,26 @@ function mod_fs_pick(kind) {
             var cn = document.createElement("button");
             cn.textContent = "Cancel";
             cn.style.cssText = "font-size:16px;padding:10px 20px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff";
-            ov.appendChild(btn); ov.appendChild(cn);
+            ov.appendChild(btn);
+            if (kind !== "folder") {
+                var pb = document.createElement("button");
+                pb.textContent = "Paste link or code";
+                pb.style.cssText = "font-size:18px;padding:12px 24px;border-radius:10px;border:0;background:#ddd;color:#000";
+                pb.addEventListener("click", function () {
+                    ov.innerHTML = "";
+                    var ta = document.createElement("textarea");
+                    ta.placeholder = "Paste a direct link to the mod .zip, or the zip as base64 text";
+                    ta.style.cssText = "width:min(560px,90vw);height:140px;font:14px monospace";
+                    var go = document.createElement("button");
+                    go.textContent = "Install";
+                    go.style.cssText = btn.style.cssText;
+                    go.addEventListener("click", function () { done = true; var t = ta.value; ov.remove(); input.remove(); __mfsFromText(t); });
+                    ov.appendChild(ta); ov.appendChild(go); ov.appendChild(cn);
+                    ta.focus();
+                });
+                ov.appendChild(pb);
+            }
+            ov.appendChild(cn);
             document.body.appendChild(ov);
             btn.addEventListener("click", function () { ov.remove(); input.click(); });
             cn.addEventListener("click", function () { ov.remove(); __cancel(); });
@@ -1018,7 +1068,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "3e3d358c";
+var __FB_BUILD = "b9332c9a";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {

@@ -869,7 +869,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51269280 : 54986912, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51269280 : 54987424, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
 		        // integrity manifest (sizes + SHA-256 per 20 MB part), generated on every deploy by tools/fbtool.py manifest
 		        const manifestP = (async function () {
 		          try {
