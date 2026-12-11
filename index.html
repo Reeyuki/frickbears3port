@@ -847,7 +847,7 @@
 		              return;
 		            }
 		            dlEl.style.color = dl.retry ? "#ffd27a" : "#ddd";
-		            dlEl.textContent = dl.retry ? dl.retry : "Downloading game files... " + Math.max(0, Math.round(dl.got / 1048576)) + " / " + Math.round(dl.want / 1048576) + " MB";
+		            dlEl.textContent = dl.retry ? dl.retry : "Downloading game files... " + Math.max(0, Math.round(Math.min(dl.got, dl.want) / 1048576)) + " / " + Math.round(dl.want / 1048576) + " MB";
 		          } catch (e) {}
 		        };
 		        const dlDone = function () { try { if (dlEl && !dl.failed) { clearTimeout(dlHide); dlHide = setTimeout(function () { try { dlEl.remove(); dlEl = null; } catch (e) {} }, 1200); } } catch (e) {} };
@@ -956,6 +956,7 @@
 		        const fetchSplitArrayBuffer = function (path, count) {
 		          const p = normalizePath(path);
 		          if (splitCache.has(p)) return splitCache.get(p);
+		          if (LAZY_SPLITS[p]) dl.want += count * PART;
 		          const gate = LOWMEM && p !== "game.unx" ? lowGate : Promise.resolve();
 		          const pr = (async function () {
 		            await gate;
