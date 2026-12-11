@@ -731,7 +731,7 @@
 		        // Big files come from jsDelivr (several mirror hosts) and GitHub raw, all pinned to the commit that holds the
 		        // assets (ASSET_REF is written by tools/release.sh), so every host serves identical, immutable bytes. A failing
 		        // host is skipped for the rest of the session; GitHub Pages is the last resort.
-		        const ASSET_REF = "654130fa611a0966efa5dbd12252ae93bcb453f9";
+		        const ASSET_REF = "5217af7bc519ae6ed4ad393f3b3fce53d40b0b0a";
 		        const PAGES_BASE = "https://reeyuki.github.io/frickbears3port/";
 		        const ASSET_BASES = ASSET_REF.charAt(0) === "_" ? [PAGES_BASE]
 		          : ["cdn", "fastly", "gcore", "testingcf", "quantil", "originfastly"].map(function (h) { return "https://" + h + ".jsdelivr.net/gh/reeyuki/frickbears3port@" + ASSET_REF + "/"; })
