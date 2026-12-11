@@ -3089,6 +3089,10 @@ document.getElementById("fbStart").addEventListener("click", function () {
     var lnk = el("button", { id: "fbNotesLnk", type: "button", text: "Patch notes", title: "Patch notes and click guide" });
     lnk.onclick = function () { open("n"); };
     document.body.appendChild(lnk);
+    // hide the button once the game itself is running
+    var hv = setInterval(function () {
+      if (window.Module && window.Module.calledRun && !document.getElementById("fbPick") && !document.getElementById("fbStart")) { lnk.style.display = "none"; clearInterval(hv); }
+    }, 500);
     // sit to the right of "Change version" and the touch toggle, wherever they end up
     var n = 0, iv = setInterval(function () {
       var right = 0, nodes = document.querySelectorAll("a, #fbTouchTgl");
