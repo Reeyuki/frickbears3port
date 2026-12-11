@@ -735,13 +735,12 @@
 		        const PAGES_BASE = "https://reeyuki.github.io/frickbears3port/";
 		        const ASSET_BASES = ASSET_REF.charAt(0) === "_" ? [PAGES_BASE]
 		          : ["cdn", "fastly", "gcore", "testingcf", "quantil", "originfastly"].map(function (h) { return "https://" + h + ".jsdelivr.net/gh/reeyuki/frickbears3port@" + ASSET_REF + "/"; })
-		            .concat(["https://raw.githubusercontent.com/Reeyuki/frickbears3port/" + ASSET_REF + "/", PAGES_BASE]);
+		            .concat([PAGES_BASE]);
 		        let assetIdx = 0;
 		        try { const sv = parseInt(sessionStorage.getItem("fb_host"), 10); if (sv >= 0 && sv < ASSET_BASES.length) assetIdx = sv; } catch (e) {}
 		        let ASSET_BASE = ASSET_BASES[assetIdx];
 		        // move on to the next host (only when the failing URL used the current one, so parallel downloads do not skip hosts)
 		        const nextHost = function (failedUrl) {
-		          if (!failedUrl) bigAlt = !bigAlt;
 		          if (failedUrl && !String(failedUrl).startsWith(ASSET_BASE)) return;
 		          assetIdx = (assetIdx + 1) % ASSET_BASES.length;
 		          ASSET_BASE = ASSET_BASES[assetIdx];
@@ -753,10 +752,6 @@
 		          for (let i = 0; i < ASSET_BASES.length; i++) if (u.startsWith(ASSET_BASES[i])) return ASSET_BASE + u.slice(ASSET_BASES[i].length);
 		          return u;
 		        };
-		        // files over jsDelivr's 20 MB per-file limit: GitHub raw first (100 MB limit), Pages as the alternate
-		        const BIG_FILES = /(^|\/)(voicelines_death\.dat|frickbears\.wasm)$/;
-		        const RAW_BASE = ASSET_BASES.filter(function (b) { return b.indexOf("raw.githubusercontent.com") >= 0; })[0] || PAGES_BASE;
-		        let bigAlt = false;
 		        window.__fbBase = function () { return ASSET_BASE; };
 		        window.__fbNextHost = function () { nextHost(); };
 		        // Build choice: ?build=vm|yyc (page or parent URL), else the pick saved for this tab; otherwise the chooser is shown.
@@ -772,7 +767,9 @@
 		        const BUILD = PICK === "yyc" ? "yyc" : "vm";
 		        window.__FB_CHOOSE__ = PICK !== "yyc" && PICK !== "vm";
 		        window.__FB_YYC__ = BUILD === "yyc";
-		        const SPLIT_SPEC = [["game.unx", 3], ["music.dat", 7], ["voicelines_ingame.dat", 8]];
+		        // jsDelivr refuses files over 20 MiB, so every big file is stored as 20 MiB parts (name00, name01, ...)
+		        const SPLIT_SPEC = [["game.unx", 3], ["music.dat", 7], ["voicelines_ingame.dat", 8], ["voicelines_death.dat", 3]].concat(BUILD === "yyc" ? [["frickbears.wasm", 2]] : []);
+		        const LAZY_SPLITS = { "voicelines_death.dat": 1, "frickbears.wasm": 1 };
 		        const SPLITS = Object.fromEntries(SPLIT_SPEC);
 		        const ALIASES = { "game.unc": "game.unx" };
 		        const splitCache = new Map();
@@ -805,8 +802,8 @@
 		          if (input && typeof input.url === "string") return urlInfo(input.url);
 		          return { rewrite: false, url: "" };
 		        };
-	        const YYC_FILES = /^(frickbears\.(js|wasm|data)|audio-worklet\.js|game\.unx\d*)$/;
-	        const toCdnUrl = function (path) { if (BIG_FILES.test(path)) return (bigAlt ? PAGES_BASE : RAW_BASE) + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; return ASSET_BASE + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; };
+	        const YYC_FILES = /^(frickbears\.(js|wasm\d*|data)|audio-worklet\.js|game\.unx\d*)$/;
+	        const toCdnUrl = function (path) { return ASSET_BASE + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; };
 	        const concatArrayBuffers = function (buffers) {
 	          let total = 0;
 	          for (let i = 0; i < buffers.length; i++) total += buffers[i].byteLength;
@@ -823,7 +820,7 @@
 		        const PART = 20971520, MAX_ACTIVE = 4, MAX_TRIES = 6, STALL_MS = 25000;
 		        const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 		        const dl = { got: 0, want: 0, retry: "", failed: "" };
-		        SPLIT_SPEC.forEach(function (x) { dl.want += x[1] * PART; });
+		        SPLIT_SPEC.forEach(function (x) { if (!LAZY_SPLITS[x[0]]) dl.want += x[1] * PART; });
 		        let dlEl = null, dlLast = 0, dlHide = null;
 		        const dlRender = function (force) {
 		          const now = Date.now();
@@ -1011,7 +1008,7 @@
 		          splitCache.delete(normalizePath(path));
 		          return pr;
 		        };
-		        window.__SPLIT_PREFETCH__ = Promise.all((LOWMEM ? SPLIT_SPEC.slice(0, 1) : SPLIT_SPEC).map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
+		        window.__SPLIT_PREFETCH__ = Promise.all((LOWMEM ? SPLIT_SPEC.slice(0, 1) : SPLIT_SPEC.filter(function (x) { return !LAZY_SPLITS[x[0]]; })).map(function (x) { return fetchSplitArrayBuffer(x[0], x[1]).then(function () {}, function () {}); })).then(dlDone);
 		        // Safari aborts fetches while the tab is hidden / offline: wait until visible, retry up to 20 times
 		        const waitVisible = function () {
 		          return new Promise(function (res) {
@@ -1070,7 +1067,7 @@
 	            if (!info.rewrite) return nativeFetch(resource, init);
 	            const count = SPLITS[info.path];
 	            if (count) {
-	              return takeSplit(info.path, count).then(function (ab) { return new Response(ab); });
+	              return takeSplit(info.path, count).then(function (ab) { return new Response(ab, /\.wasm$/.test(info.path) ? { headers: { "Content-Type": "application/wasm" } } : undefined); });
 	            }
 	            if (resource && typeof Request === "function" && resource instanceof Request) {
 	              const method = resource.method || "GET";
