@@ -2895,13 +2895,14 @@ document.getElementById("fbStart").addEventListener("click", function () {
 <script>
 /* FB-PATCH-NOTES: optional patch notes + click guide overlay (player can switch the auto-popup off) */
 (function () {
-  var NOTES_VERSION = "2026-12-11";
+  var NOTES_VERSION = "2026-12-11b";
   var NOTES = [
     { date: "11 Dec 2026", title: "Loading and Custom Night fixes", items: [
       "The game now checks every downloaded file against a fingerprint from the server and re-downloads damaged or outdated parts. This should fix many random crashes right after loading, especially on Chromebooks and downloaded copies.",
       "Custom Night: Salvage, Nightmare, Nightmare Freddy/Bonnie/Chica/Foxy, Psycho Foe Fredbear and Phony Boss now actually appear when you give them AI.",
       "Fixed the version chooser doing nothing on iPhones and in embedded pages.",
-      "Mods: the mod picker has a new \"Paste link or code\" option for networks that block mod sites."] },
+      "Mods: the mod picker has a new \"Paste link or code\" option for networks that block mod sites.",
+      "Game files now download from several CDN servers and switch automatically when one is slow or down. New version chooser design."] },
     { date: "9 Dec 2026", title: "Crash fixes", items: [
       "Fixed a crash when starting any salvage minigame (Psychic Friend maze intro).",
       "Fixed a Foxy.EXE crash that could happen on custom nights, endless mode and even right after loading a save.",

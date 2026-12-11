@@ -42,6 +42,7 @@ Bugs players hit, with the issue number where there is one.
 - **`ATOldSort` crash** in wall drawing (#reports 2026-12-05).
 - **Foxy** no longer re-runs at your door every 1.5 s after the off-camera anti-cheese triggers (#38).
 - **Corrupt or mixed downloads (wasm `memory access out of bounds`, "load wad file"):** the loader now fetches `manifest.json` from the server on every start and checks the size and SHA-256 of each 20 MB part of `game.unx`, `music.dat` and `voicelines_ingame.dat`. Bad parts are downloaded again; if they stay wrong the loader stops with a clear message instead of starting a broken game. Outdated local copies of `index.html` no longer carry wrong sizes.
+- **Asset hosting:** the game files load from six jsDelivr mirrors (`cdn`, `fastly`, `gcore`, `testingcf`, `quantil`, `originfastly`) and `raw.githubusercontent.com`, all pinned to one commit (`ASSET_REF` in `index.html`). A host that fails is skipped and the next one is used; GitHub Pages is the last fallback. `.github/workflows/pages.yml` deploys only small files to Pages.
 - **Version select did nothing on iOS** (#56): when the browser blocks session storage (private tabs, embedded frames) the choice is now kept in the URL (`?build=`).
 - **Custom Night bosses** (#58, #51, #52): Salvage, the Nightmare group, Psycho Foe Fredbear and Phony Boss now start their boss route when their AI is above 0.
 - **Install mods without file access** (#57): the mod picker has a "Paste link or code" button. Paste a direct link to the mod `.zip` or the zip as base64 text.
