@@ -870,6 +870,30 @@
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
 		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51269280 : 54986912, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
+		        // integrity manifest (sizes + SHA-256 per 20 MB part), generated on every deploy by tools/fbtool.py manifest
+		        const manifestP = (async function () {
+		          try {
+		            const c = new AbortController(); const tm = setTimeout(function () { c.abort(); }, 8000);
+		            const r = await (nativeFetch || fetch)(ASSET_BASE + "manifest.json?r=" + Date.now(), { cache: "no-store", signal: c.signal });
+		            clearTimeout(tm);
+		            if (!r.ok) return null;
+		            const j = await r.json();
+		            return j && j.files ? j : null;
+		          } catch (e) { return null; }
+		        })();
+		        const hex = function (ab) { const u = new Uint8Array(ab); let h = ""; for (let i = 0; i < u.length; i++) h += (u[i] < 16 ? "0" : "") + u[i].toString(16); return h; };
+		        // indices of parts whose SHA-256 differs from the manifest (all parts when the size is wrong)
+		        const badParts = async function (buf, ent, p) {
+		          const bad = [];
+		          if (!ent.parts) return bad;
+		          if (buf.byteLength !== ent.size) return ent.parts.map(function (_, i) { return i; });
+		          if (!(window.crypto && crypto.subtle)) return bad;
+		          for (let i = 0; i < ent.parts.length; i++) {
+		            const off = i * PART, view = new Uint8Array(buf, off, Math.min(buf.byteLength, off + PART) - off);
+		            if (hex(await crypto.subtle.digest("SHA-256", view)) !== ent.parts[i]) bad.push(i);
+		          }
+		          return bad;
+		        };
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
@@ -898,16 +922,42 @@
 		          const gate = LOWMEM && p !== "game.unx" ? lowGate : Promise.resolve();
 		          const pr = (async function () {
 		            await gate;
+		            const man = await manifestP;
+		            const key = (BUILD === "yyc" && p === "game.unx" ? "yyc/" : "") + p;
+		            const ent = man && man.files && man.files[key];
+		            const want = ent ? ent.size : EXPECT_SIZE[p];
 		            let buf = null;
 		            for (let t = 0; t < 3; t++) {
 		              buf = await fetchSplitOnce(p, count, t > 0);
-		              if (!EXPECT_SIZE[p] || buf.byteLength === EXPECT_SIZE[p]) return buf;
-		              try { console.warn("[loader] " + p + " size " + buf.byteLength + " != " + EXPECT_SIZE[p] + ", refetching"); } catch (x) {}
+		              if (!ent) {
+		                if (!want || buf.byteLength === want) return buf;
+		                try { console.warn("[loader] " + p + " size " + buf.byteLength + " != " + want + ", refetching"); } catch (x) {}
+		                dl.got = Math.max(0, dl.got - buf.byteLength);
+		                buf = null;
+		                await sleep(3000 * (t + 1));
+		                continue;
+		              }
+		              // manifest.json (fetched fresh from the server, never from this page) lists size and SHA-256 of every part:
+		              // refetch only the parts that differ, so stale CDN edges and outdated local copies cannot mix files
+		              for (let r = 0; r < 4; r++) {
+		                const bad = await badParts(buf, ent, p);
+		                if (!bad.length && buf.byteLength === want) return buf;
+		                try { console.warn("[loader] " + p + " bad parts " + bad.join(",") + " size " + buf.byteLength + "/" + want); } catch (x) {}
+		                if (buf.byteLength !== want || !bad.length) break;
+		                await sleep(2000 * (r + 1));
+		                for (const i of bad) {
+		                  await withSlot(function () { return fetchPart(toCdnUrl(p + pad2(i)) + "?r=" + Date.now(), null, function (c, g) { new Uint8Array(buf).set(c, i * PART + g); }); });
+		                }
+		              }
 		              dl.got = Math.max(0, dl.got - buf.byteLength);
 		              buf = null;
 		              await sleep(3000 * (t + 1));
 		            }
-		            // still wrong after 3 tries: fetch once more and use it (constant may be outdated), no worse than before
+		            if (ent) {
+		              dlFail(p + " does not match the server manifest (a new version may be uploading). Wait a minute and press Retry.");
+		              throw new Error("integrity check failed: " + p);
+		            }
+		            // no manifest: fetch once more and use it (constant may be outdated)
 		            return await fetchSplitOnce(p, count, true);
 		          })();
 		          splitCache.set(p, pr);
@@ -2478,8 +2528,11 @@ window.__FB_YYC__ ? "f383087191cb70c1c21798211c585621" : "74555623b185e032e2da2d
             try { window.top.location.href = url; } catch (e) { window.location.href = url; }
             return;
           }
-          try { sessionStorage.setItem("fb_pick", v); } catch (e) {}
-          try { var u = new URL(window.location.href); if (u.searchParams.has("build")) { u.searchParams.set("build", v); window.location.href = u.href; return; } } catch (e) {}
+          var saved = false;
+          try { sessionStorage.setItem("fb_pick", v); saved = sessionStorage.getItem("fb_pick") === v; } catch (e) {}
+          // iOS private tabs and third-party iframes block sessionStorage: the reload then showed the chooser again
+          // ("version select does not work"); carry the choice in the URL instead
+          try { var u = new URL(window.location.href); if (saved && !u.searchParams.has("build")) { window.location.reload(); return; } u.searchParams.set("build", v); window.location.href = u.href; return; } catch (e) {}
           window.location.reload();
         }
         if (!window.__FB_CHOOSE__) { load(); return; }
@@ -2795,8 +2848,13 @@ document.getElementById("fbStart").addEventListener("click", function () {
 <script>
 /* FB-PATCH-NOTES: optional patch notes + click guide overlay (player can switch the auto-popup off) */
 (function () {
-  var NOTES_VERSION = "2026-12-09b";
+  var NOTES_VERSION = "2026-12-11";
   var NOTES = [
+    { date: "11 Dec 2026", title: "Loading and Custom Night fixes", items: [
+      "The game now checks every downloaded file against a fingerprint from the server and re-downloads damaged or outdated parts. This should fix many random crashes right after loading, especially on Chromebooks and downloaded copies.",
+      "Custom Night: Salvage, Nightmare, Nightmare Freddy/Bonnie/Chica/Foxy, Psycho Foe Fredbear and Phony Boss now actually appear when you give them AI.",
+      "Fixed the version chooser doing nothing on iPhones and in embedded pages.",
+      "Mods: the mod picker has a new \"Paste link or code\" option for networks that block mod sites."] },
     { date: "9 Dec 2026", title: "Crash fixes", items: [
       "Fixed a crash when starting any salvage minigame (Psychic Friend maze intro).",
       "Fixed a Foxy.EXE crash that could happen on custom nights, endless mode and even right after loading a save.",

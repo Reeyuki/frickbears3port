@@ -14,8 +14,10 @@ On the crash screen you can **Copy error**, **Report on GitHub** with the text f
 The game now has on-screen touch controls for phones, tablets and iPads.
 
 - **Automatic:** they turn on by themselves on touch devices (phones, Android tablets, iPadOS). Desktop browsers keep them off.
-- **Toggle:** tap the small "Touch controls: on/off" pill at the top centre to switch them. The choice is remembered.
+- **Toggle:** tap the small "Touch controls: on/off" pill at the bottom, next to "Change version", to switch them. The choice is remembered.
 - **Buttons:** a W/A/S/D pad on the left (mask, doors, monitor in the office; walking in freeroam). On the right: OK/Space, TURN/Shift, Light/Z and Fan/X. Pause is top-right. The "..." button opens the camera hotkeys 1 to 8 and Q/E/R.
+- **Right click (flags in Fredsweeper):** tap the mouse button (top right) once to latch right-click mode, then tap the game; tap it again to leave the mode. Holding it still works as hold-to-right-click.
+- **HIDE/SHOW:** in the "..." strip, hides the D-pad and action buttons so they do not cover the game.
 - **Screen taps** still work as mouse clicks (monitor, cameras, minigames, menus). In freeroam, drag on the screen to look around.
 - The buttons use the default key bindings; if you remap keys on a touch device the buttons will not follow.
 - Best in landscape. On iPhone, add the page to the Home Screen for a fullscreen view.
@@ -34,6 +36,15 @@ Bugs players hit, with the issue number where there is one.
 - **Mods menu crash** (`Variable Index [87] out of range [87]`) when a skin mod has an animatronic ID of 87 or higher.
 - **Endless upgrade shop crash** (`unable to convert string "Endless" to int64`): a night-number comparison ran on the text `"Endless"`.
 - **Mods menu crash** (`buffer_read ... requested -1`) with mods or offices installed: web mod files are now read through the mod file layer, so their names show.
+- **WebGL `depthRange` crash on 4 GB Chromebooks:** a failed WebGL context is retried with simpler settings and falls back to WebGL 1.
+- **iPhone / low-memory crashes at load:** on iOS and devices with 4 GB or less, the music and voice files download one at a time instead of all at once.
+- **Maze minigame crash** from a malformed skin `dialogue.txt` and **Extras crash** from a malformed mod info file: both now fail safely. On web, mod errors no longer raise a blocking alert.
+- **`ATOldSort` crash** in wall drawing (#reports 2026-12-05).
+- **Foxy** no longer re-runs at your door every 1.5 s after the off-camera anti-cheese triggers (#38).
+- **Corrupt or mixed downloads (wasm `memory access out of bounds`, "load wad file"):** the loader now fetches `manifest.json` from the server on every start and checks the size and SHA-256 of each 20 MB part of `game.unx`, `music.dat` and `voicelines_ingame.dat`. Bad parts are downloaded again; if they stay wrong the loader stops with a clear message instead of starting a broken game. Outdated local copies of `index.html` no longer carry wrong sizes.
+- **Version select did nothing on iOS** (#56): when the browser blocks session storage (private tabs, embedded frames) the choice is now kept in the URL (`?build=`).
+- **Custom Night bosses** (#58, #51, #52): Salvage, the Nightmare group, Psycho Foe Fredbear and Phony Boss now start their boss route when their AI is above 0.
+- **Install mods without file access** (#57): the mod picker has a "Paste link or code" button. Paste a direct link to the mod `.zip` or the zip as base64 text.
 - **Michael-route freeze**: an unbounded loop in the moving and falling platforms.
 - **Archie crash and freeze** when the unlock pool was empty or had one entry.
 - **Lag and crash while sorting wall layers**, plus a click ray-cast problem.
