@@ -741,6 +741,7 @@
 		        let ASSET_BASE = ASSET_BASES[assetIdx];
 		        // move on to the next host (only when the failing URL used the current one, so parallel downloads do not skip hosts)
 		        const nextHost = function (failedUrl) {
+		          if (!failedUrl) bigAlt = !bigAlt;
 		          if (failedUrl && !String(failedUrl).startsWith(ASSET_BASE)) return;
 		          assetIdx = (assetIdx + 1) % ASSET_BASES.length;
 		          ASSET_BASE = ASSET_BASES[assetIdx];
@@ -752,6 +753,10 @@
 		          for (let i = 0; i < ASSET_BASES.length; i++) if (u.startsWith(ASSET_BASES[i])) return ASSET_BASE + u.slice(ASSET_BASES[i].length);
 		          return u;
 		        };
+		        // files over jsDelivr's 20 MB per-file limit: GitHub raw first (100 MB limit), Pages as the alternate
+		        const BIG_FILES = /(^|\/)(voicelines_death\.dat|frickbears\.wasm)$/;
+		        const RAW_BASE = ASSET_BASES.filter(function (b) { return b.indexOf("raw.githubusercontent.com") >= 0; })[0] || PAGES_BASE;
+		        let bigAlt = false;
 		        window.__fbBase = function () { return ASSET_BASE; };
 		        window.__fbNextHost = function () { nextHost(); };
 		        // Build choice: ?build=vm|yyc (page or parent URL), else the pick saved for this tab; otherwise the chooser is shown.
@@ -801,7 +806,7 @@
 		          return { rewrite: false, url: "" };
 		        };
 	        const YYC_FILES = /^(frickbears\.(js|wasm|data)|audio-worklet\.js|game\.unx\d*)$/;
-	        const toCdnUrl = function (path) { return ASSET_BASE + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; };
+	        const toCdnUrl = function (path) { if (BIG_FILES.test(path)) return (bigAlt ? PAGES_BASE : RAW_BASE) + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; return ASSET_BASE + (BUILD === "yyc" && YYC_FILES.test(path) ? "yyc/" : "") + path; };
 	        const concatArrayBuffers = function (buffers) {
 	          let total = 0;
 	          for (let i = 0; i < buffers.length; i++) total += buffers[i].byteLength;
