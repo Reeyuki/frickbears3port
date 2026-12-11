@@ -265,6 +265,36 @@ async function __mfsHandleFiles(fileList, kind) {
     }
 }
 
+// Install a mod from pasted text (for networks/schools that block mod sites): a direct link to the .zip, or the zip as base64
+async function __mfsFromText(text) {
+    __mfs.status = 1; __mfs.message = "";
+    try {
+        text = String(text || "").trim();
+        if (!text) throw new Error("Nothing pasted");
+        var blob;
+        if (/^https?:\/\//i.test(text)) {
+            var r;
+            try { r = await fetch(text.split(/\s+/)[0]); } catch (e) { throw new Error("Could not download that link (blocked or no CORS). Paste the base64 code instead."); }
+            if (!r.ok) throw new Error("Download failed: HTTP " + r.status);
+            blob = await r.blob();
+        } else {
+            var b64 = text.replace(/^data:[^,]*,/, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+            var bin;
+            try { bin = atob(b64); } catch (e) { throw new Error("That text is not a link or valid base64"); }
+            var u8 = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            blob = new Blob([u8]);
+        }
+        var z = await __mfsReadZip(blob);
+        var names = await __mfsInstall(z);
+        __mfs.message = names.join(", ") + " (" + __mfs.report + ")";
+        __mfs.status = 2;
+    } catch (e) {
+        __mfs.message = (e && e.message) ? e.message : "Install failed";
+        __mfs.status = -1;
+    }
+}
+
 function mod_fs_init() {
     if (!__mfs.started) { __mfs.started = true; __mfsLoadAll(); }
     return 1;
@@ -296,6 +326,7 @@ function mod_fs_pick(kind) {
         var needTap = false;
         try { if (navigator.userActivation && !navigator.userActivation.isActive) needTap = true; } catch (e) {}
         try { if (window.matchMedia && matchMedia("(pointer:coarse)").matches) needTap = true; } catch (e) {}
+        if (kind !== "folder") needTap = true;
         if (needTap) {
             var ov = document.createElement("div");
             ov.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483646;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-family:sans-serif;color:#fff";
@@ -305,7 +336,26 @@ function mod_fs_pick(kind) {
             var cn = document.createElement("button");
             cn.textContent = "Cancel";
             cn.style.cssText = "font-size:16px;padding:10px 20px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff";
-            ov.appendChild(btn); ov.appendChild(cn);
+            ov.appendChild(btn);
+            if (kind !== "folder") {
+                var pb = document.createElement("button");
+                pb.textContent = "Paste link or code";
+                pb.style.cssText = "font-size:18px;padding:12px 24px;border-radius:10px;border:0;background:#ddd;color:#000";
+                pb.addEventListener("click", function () {
+                    ov.innerHTML = "";
+                    var ta = document.createElement("textarea");
+                    ta.placeholder = "Paste a direct link to the mod .zip, or the zip as base64 text";
+                    ta.style.cssText = "width:min(560px,90vw);height:140px;font:14px monospace";
+                    var go = document.createElement("button");
+                    go.textContent = "Install";
+                    go.style.cssText = btn.style.cssText;
+                    go.addEventListener("click", function () { done = true; var t = ta.value; ov.remove(); input.remove(); __mfsFromText(t); });
+                    ov.appendChild(ta); ov.appendChild(go); ov.appendChild(cn);
+                    ta.focus();
+                });
+                ov.appendChild(pb);
+            }
+            ov.appendChild(cn);
             document.body.appendChild(ov);
             btn.addEventListener("click", function () { ov.remove(); input.click(); });
             cn.addEventListener("click", function () { ov.remove(); __cancel(); });
@@ -712,7 +762,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "3e3d358c-yyc";
+var __FB_BUILD = "6398fce5-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {

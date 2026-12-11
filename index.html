@@ -728,7 +728,32 @@
 
     <script type="text/javascript">
 		      (function () {
-		        const ASSET_BASE = "https://reeyuki.github.io/frickbears3port/";
+		        // Big files come from jsDelivr (several mirror hosts) and GitHub raw, all pinned to the commit that holds the
+		        // assets (ASSET_REF is written by tools/release.sh), so every host serves identical, immutable bytes. A failing
+		        // host is skipped for the rest of the session; GitHub Pages is the last resort.
+		        const ASSET_REF = "654130fa611a0966efa5dbd12252ae93bcb453f9";
+		        const PAGES_BASE = "https://reeyuki.github.io/frickbears3port/";
+		        const ASSET_BASES = ASSET_REF.charAt(0) === "_" ? [PAGES_BASE]
+		          : ["cdn", "fastly", "gcore", "testingcf", "quantil", "originfastly"].map(function (h) { return "https://" + h + ".jsdelivr.net/gh/reeyuki/frickbears3port@" + ASSET_REF + "/"; })
+		            .concat(["https://raw.githubusercontent.com/Reeyuki/frickbears3port/" + ASSET_REF + "/", PAGES_BASE]);
+		        let assetIdx = 0;
+		        try { const sv = parseInt(sessionStorage.getItem("fb_host"), 10); if (sv >= 0 && sv < ASSET_BASES.length) assetIdx = sv; } catch (e) {}
+		        let ASSET_BASE = ASSET_BASES[assetIdx];
+		        // move on to the next host (only when the failing URL used the current one, so parallel downloads do not skip hosts)
+		        const nextHost = function (failedUrl) {
+		          if (failedUrl && !String(failedUrl).startsWith(ASSET_BASE)) return;
+		          assetIdx = (assetIdx + 1) % ASSET_BASES.length;
+		          ASSET_BASE = ASSET_BASES[assetIdx];
+		          window.__ASSET_BASE__ = ASSET_BASE;
+		          try { sessionStorage.setItem("fb_host", String(assetIdx)); } catch (e) {}
+		          try { console.warn("[loader] switching asset host to " + ASSET_BASE); } catch (e) {}
+		        };
+		        const rebase = function (u) {
+		          for (let i = 0; i < ASSET_BASES.length; i++) if (u.startsWith(ASSET_BASES[i])) return ASSET_BASE + u.slice(ASSET_BASES[i].length);
+		          return u;
+		        };
+		        window.__fbBase = function () { return ASSET_BASE; };
+		        window.__fbNextHost = function () { nextHost(); };
 		        // Build choice: ?build=vm|yyc (page or parent URL), else the pick saved for this tab; otherwise the chooser is shown.
 		        // Test URLs with fb_at skip the chooser and use the VM build.
 		        const readBuild = function () {
@@ -762,8 +787,10 @@
 		          if (typeof input === "string") {
 		            try {
 		              const u = new URL(input, window.location.href);
-		              const base = new URL(ASSET_BASE, window.location.href);
-		              if (u.href.startsWith(base.href)) return { rewrite: true, path: normalizePath(u.href.slice(base.href.length)) };
+		              for (let i = 0; i < ASSET_BASES.length; i++) {
+		                const base = new URL(ASSET_BASES[i], window.location.href);
+		                if (u.href.startsWith(base.href)) return { rewrite: true, path: normalizePath(u.href.slice(base.href.length)) };
+		              }
 		              if (u.origin === window.location.origin) return { rewrite: true, path: normalizePath(u.pathname) };
 		              return { rewrite: false, url: input };
 		            } catch (e) {
@@ -832,6 +859,7 @@
 		        };
 		        const fetchPart = async function (url, expectLen, write) {
 		          for (let attempt = 0; ; attempt++) {
+		            url = rebase(url);
 		            const ctrl = new AbortController();
 		            let timer = null, got = 0;
 		            const arm = function () { clearTimeout(timer); timer = setTimeout(function () { ctrl.abort(); }, STALL_MS); };
@@ -859,11 +887,12 @@
 		            } catch (e) {
 		              clearTimeout(timer);
 		              dl.got -= got;
-		              if (attempt >= MAX_TRIES - 1) { dlFail(url.replace(/^https?:\/\/[^\/]+\//, "") + " (" + (e && e.message || e) + ")"); throw e; }
-		              dl.retry = "Connection problem, retrying (" + (attempt + 1) + "/" + (MAX_TRIES - 1) + ")...";
+		              nextHost(url);
+		              if (attempt >= MAX_TRIES * 2 - 1) { dlFail(url.replace(/^https?:\/\/[^\/]+\//, "") + " (" + (e && e.message || e) + ")"); throw e; }
+		              dl.retry = "Connection problem, trying another server (" + (attempt + 1) + "/" + (MAX_TRIES * 2 - 1) + ")...";
 		              dlRender(true);
 		              try { console.warn("[loader] retry " + (attempt + 1) + " " + url + ": " + (e && e.message || e)); } catch (x) {}
-		              await sleep(Math.min(8000, 600 * Math.pow(2, attempt)));
+		              await sleep(Math.min(4000, 400 * (attempt + 1)));
 		            }
 		          }
 		        };
@@ -873,12 +902,18 @@
 		        // integrity manifest (sizes + SHA-256 per 20 MB part), generated on every deploy by tools/fbtool.py manifest
 		        const manifestP = (async function () {
 		          try {
-		            const c = new AbortController(); const tm = setTimeout(function () { c.abort(); }, 8000);
-		            const r = await (nativeFetch || fetch)(ASSET_BASE + "manifest.json?r=" + Date.now(), { cache: "no-store", signal: c.signal });
-		            clearTimeout(tm);
-		            if (!r.ok) return null;
-		            const j = await r.json();
-		            return j && j.files ? j : null;
+		            // pinned to the asset commit, so it always matches the files; try up to 3 hosts
+		            for (let t = 0; t < 3; t++) {
+		              try {
+		                const c = new AbortController(); const tm = setTimeout(function () { c.abort(); }, 8000);
+		                const url = ASSET_BASE + "manifest.json";
+		                const r = await (nativeFetch || fetch)(url, { signal: c.signal });
+		                clearTimeout(tm);
+		                if (r.ok) { const j = await r.json(); if (j && j.files) return j; }
+		                nextHost(url);
+		              } catch (e) { nextHost(ASSET_BASE); }
+		            }
+		            return null;
 		          } catch (e) { return null; }
 		        })();
 		        const hex = function (ab) { const u = new Uint8Array(ab); let h = ""; for (let i = 0; i < u.length; i++) h += (u[i] < 16 ? "0" : "") + u[i].toString(16); return h; };
@@ -990,6 +1025,7 @@
 		              return r;
 		            } catch (e) {
 		              if (a >= 19) throw e;
+		              nextHost();
 		              await sleep(Math.min(600 * Math.pow(2, a), 8000));
 		            }
 		          }
@@ -1583,11 +1619,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "7c392debeac9b13db2fc56968403612b" : "c8d6752392d57129a8ad0a46de23612c",
-window.__FB_YYC__ ? "b2259f7d8552167e1890b17c73135c9d" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "c313c09fb8786381b4a90436a20a0f37" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "7b89fe03cb6c9e79402ea80e9fd3d320" : "c8d6752392d57129a8ad0a46de23612c",
+window.__FB_YYC__ ? "ac5b38e0ef97b6393a2b07af734e046a" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "38b388fdab1c709790ada48ac4efe6e8" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "f383087191cb70c1c21798211c585621" : "74555623b185e032e2da2d7972d44128",
+window.__FB_YYC__ ? "4a22a44908bd24359e2196a14eb11f18" : "74555623b185e032e2da2d7972d44128",
 "42304bea0b48e82905ef34b9097222f1",
 "14be39f9538e1066269dd87b59a00a45",
 "ef13c1a506d03c0e45dbc6e9cec9339c",
@@ -2492,17 +2528,18 @@ window.__FB_YYC__ ? "f383087191cb70c1c21798211c585621" : "74555623b185e032e2da2d
     <script>
       (function () {
         var BASE = "https://reeyuki.github.io/frickbears3port/";
+        var fbBase = function () { return window.__fbBase ? window.__fbBase() : BASE; };
         var REL_PAGE = "https://github.com/Reeyuki/frickbears3port/releases/latest", REL_API = "https://api.github.com/repos/Reeyuki/frickbears3port/releases/latest";
         function load() {
           var s = document.createElement("script");
           s.async = true;
-          var tries = 0, src = BASE + (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js");
+          var tries = 0, rel = (window.__FB_YYC__ ? "yyc/frickbears.js" : "runner.js"), src = fbBase() + rel;
           s.onerror = function () {
             if (++tries > 20) { try { window.__fbDlFail("runner script"); } catch (e) {} return; }
             // wait out hidden tabs (Safari aborts loads) and give a flaky connection / Pages publish time to recover
             setTimeout(function go() {
               if (document.hidden) return setTimeout(go, 1000);
-              var n = document.createElement("script"); n.async = true; n.onerror = s.onerror; n.src = src + "?r=" + tries; s = n; document.body.appendChild(n);
+              var n = document.createElement("script"); n.async = true; n.onerror = s.onerror; if (window.__fbNextHost) window.__fbNextHost(); n.src = fbBase() + rel + (window.__fbNextHost ? "" : "?r=" + tries); s = n; document.body.appendChild(n);
             }, Math.min(700 * tries, 5000));
           };
           s.src = src;
@@ -2510,7 +2547,7 @@ window.__FB_YYC__ ? "f383087191cb70c1c21798211c585621" : "74555623b185e032e2da2d
             // the YYC build does not embed the extension JS (mod_fs.js: crash reporter, mods, URL params); without it the
             // first extension call killed the game on start, so load it first
             var ext = document.createElement("script");
-            ext.src = BASE + "yyc/mod_fs.js";
+            ext.src = fbBase() + "yyc/mod_fs.js";
             ext.onload = ext.onerror = function () { document.body.appendChild(s); };
             document.body.appendChild(ext);
           } else document.body.appendChild(s);
