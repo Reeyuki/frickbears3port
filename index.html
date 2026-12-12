@@ -838,9 +838,9 @@
 		              dlEl.style.color = "#ff9a9a";
 		              dlEl.innerHTML = "";
 		              const t = document.createElement("div");
-		              t.textContent = "Download failed: " + dl.failed + ". Check your connection, then:";
+		              t.textContent = "Download interrupted: " + dl.failed + ". Parts that already finished are kept. Check your connection, then:";
 		              const btn = document.createElement("button");
-		              btn.textContent = "Retry";
+		              btn.textContent = "Resume download";
 		              btn.style.cssText = "margin-top:6px;padding:4px 18px;font:14px sans-serif;cursor:pointer";
 		              btn.onclick = function () { window.location.reload(); };
 		              dlEl.appendChild(t); dlEl.appendChild(btn);
@@ -898,9 +898,38 @@
 		            }
 		          }
 		        };
+		        // finished 20 MB parts are kept in Cache Storage (per asset commit), so "Resume download" / a reload continues
+		        // where it stopped instead of starting over (4 GB Chromebooks and phones often cannot finish in one go)
+		        const PCACHE = "fb-parts-" + ASSET_REF;
+		        const pcache = (async function () {
+		          try {
+		            if (!window.caches || String(ASSET_REF).indexOf("__") === 0) return null;
+		            for (const k of await caches.keys()) if (k.indexOf("fb-parts-") === 0 && k !== PCACHE) await caches.delete(k);
+		            return await caches.open(PCACHE);
+		          } catch (e) { return null; }
+		        })();
+		        const partKey = function (url) { return "https://fb-parts.invalid/" + url.replace(/^https?:\/\/[^\/]+\//, "").replace(/[?#].*$/, "").replace(/^gh\/[^\/]+\/[^\/]+\//, "").replace(/^frickbears3port\//, ""); };
+		        const getPart = async function (url, expectLen, write) {
+		          const c = await pcache, key = partKey(url), fresh = /[?&]r=/.test(url);
+		          if (c && !fresh) {
+		            try {
+		              const m = await c.match(key);
+		              if (m) {
+		                const b = new Uint8Array(await m.arrayBuffer());
+		                if (expectLen == null || b.length === expectLen) { write(b, 0); dl.got += b.length; dlRender(false); return b.length; }
+		                await c.delete(key);
+		              }
+		            } catch (e) {}
+		          }
+		          let chunks = [];
+		          const n = await fetchPart(url, expectLen, function (ch, g) { if (g === 0) chunks = []; chunks.push(ch); write(ch, g); });
+		          if (c) { try { await c.put(key, new Response(new Blob(chunks))); } catch (e) {} }
+		          chunks = null;
+		          return n;
+		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51269280 : 54987424, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51270432 : 54989344, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
 		        // integrity manifest (sizes + SHA-256 per 20 MB part), generated on every deploy by tools/fbtool.py manifest
 		        const manifestP = (async function () {
 		          try {
@@ -934,7 +963,7 @@
 		        const fetchSplitOnce = async function (p, count, fresh) {
 		          // learn the real size from the (smaller) last part first, then allocate the whole file once
 		          let chunks = [];
-		          await withSlot(function () { return fetchPart(toCdnUrl(p + pad2(count - 1)) + (fresh ? "?r=" + Date.now() : ""), null, function (c, g) { if (g === 0) chunks = []; chunks.push(c); }); });
+		          await withSlot(function () { return getPart(toCdnUrl(p + pad2(count - 1)) + (fresh ? "?r=" + Date.now() : ""), null, function (c, g) { if (g === 0) chunks = []; chunks.push(c); }); });
 		          let lastLen = 0;
 		          for (let i = 0; i < chunks.length; i++) lastLen += chunks[i].length;
 		          let out;
@@ -944,7 +973,7 @@
 		          for (let i = 0; i < chunks.length; i++) { out.set(chunks[i], o); o += chunks[i].length; }
 		          chunks = null;
 		          await Promise.all(Array.from({ length: count - 1 }, function (_, i) {
-		            return withSlot(function () { return fetchPart(toCdnUrl(p + pad2(i)) + (fresh ? "?r=" + Date.now() : ""), PART, function (c, g) { out.set(c, i * PART + g); }); });
+		            return withSlot(function () { return getPart(toCdnUrl(p + pad2(i)) + (fresh ? "?r=" + Date.now() : ""), PART, function (c, g) { out.set(c, i * PART + g); }); });
 		          }));
 		          return out.buffer;
 		        };
@@ -984,7 +1013,7 @@
 		                if (buf.byteLength !== want || !bad.length) break;
 		                await sleep(2000 * (r + 1));
 		                for (const i of bad) {
-		                  await withSlot(function () { return fetchPart(toCdnUrl(p + pad2(i)) + "?r=" + Date.now(), null, function (c, g) { new Uint8Array(buf).set(c, i * PART + g); }); });
+		                  await withSlot(function () { return getPart(toCdnUrl(p + pad2(i)) + "?r=" + Date.now(), null, function (c, g) { new Uint8Array(buf).set(c, i * PART + g); }); });
 		                }
 		              }
 		              dl.got = Math.max(0, dl.got - buf.byteLength);
@@ -992,6 +1021,7 @@
 		              await sleep(3000 * (t + 1));
 		            }
 		            if (ent) {
+		              try { caches.delete(PCACHE); } catch (x) {}
 		              dlFail(p + " does not match the server manifest (a new version may be uploading). Wait a minute and press Retry.");
 		              throw new Error("integrity check failed: " + p);
 		            }
@@ -1622,11 +1652,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "7babbae8680742a00607f351aa129c4b" : "c8d6752392d57129a8ad0a46de23612c",
-window.__FB_YYC__ ? "efba88c6788c04e936dab96e3dd1884f" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "14735fd8c09504920de4f7c5fca0a89c" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "b85e1ffe6f9e3eed915a0f12cc3a1e82" : "c8d6752392d57129a8ad0a46de23612c",
+window.__FB_YYC__ ? "cf7ed319937e3d79cdb5a07df127de9b" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "e3c9c9c19b1a8ffdc726e11c51b9e8ea" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "4c39870721f00d0f493b1be751556881" : "74555623b185e032e2da2d7972d44128",
+window.__FB_YYC__ ? "eec14100bcfd4c9eb89046ee760209ac" : "74555623b185e032e2da2d7972d44128",
 "42304bea0b48e82905ef34b9097222f1",
 "14be39f9538e1066269dd87b59a00a45",
 "ef13c1a506d03c0e45dbc6e9cec9339c",
