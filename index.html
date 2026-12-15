@@ -819,7 +819,7 @@
 		        // (the game copies it into its own memory; keeping our copy cost ~330 MB on 4 GB Chromebooks).
 		        const PART = 20971520, MAX_ACTIVE = 4, MAX_TRIES = 6, STALL_MS = 25000;
 		        const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-		        const dl = { got: 0, want: 0, retry: "", failed: "" };
+		        const dl = { got: 0, want: 0, retry: "", failed: "", pending: 0, sized: {} };
 		        SPLIT_SPEC.forEach(function (x) { if (!LAZY_SPLITS[x[0]]) dl.want += x[1] * PART; });
 		        let dlEl = null, dlLast = 0, dlHide = null;
 		        const dlRender = function (force) {
@@ -830,7 +830,7 @@
 		            if (!dlEl) {
 		              dlEl = document.createElement("div");
 		              dlEl.id = "fbDl";
-		              dlEl.style.cssText = "position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:100000;font:13px/1.45 sans-serif;color:#ddd;background:rgba(0,0,0,.7);padding:6px 14px;border-radius:6px;max-width:92vw;text-align:center";
+		              dlEl.style.cssText = "position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:100000;pointer-events:none;white-space:nowrap;font:13px/1.45 sans-serif;color:#ddd;background:rgba(0,0,0,.7);padding:6px 14px;border-radius:6px;max-width:92vw;text-align:center";
 		              (document.body || document.documentElement).appendChild(dlEl);
 		            }
 		            clearTimeout(dlHide);
@@ -841,7 +841,8 @@
 		              t.textContent = "Download interrupted: " + dl.failed + ". Parts that already finished are kept. Check your connection, then:";
 		              const btn = document.createElement("button");
 		              btn.textContent = "Resume download";
-		              btn.style.cssText = "margin-top:6px;padding:4px 18px;font:14px sans-serif;cursor:pointer";
+		              dlEl.style.whiteSpace = "normal";
+		              btn.style.cssText = "pointer-events:auto;margin-top:6px;padding:4px 18px;font:14px sans-serif;cursor:pointer";
 		              btn.onclick = function () { window.location.reload(); };
 		              dlEl.appendChild(t); dlEl.appendChild(btn);
 		              return;
@@ -929,7 +930,7 @@
 		        };
 		        // expected total sizes (update on deploy when a split file changes): a stale CDN edge can serve a mix of
 		        // old and new parts whose sizes each look fine; a wrong total means a corrupt file ("load wad file" crash)
-		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51270432 : 54989344, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
+		        const EXPECT_SIZE = { "game.unx": BUILD === "yyc" ? 51270688 : 54989344, "music.dat": 128552592, "voicelines_ingame.dat": 148193988 };
 		        // integrity manifest (sizes + SHA-256 per 20 MB part), generated on every deploy by tools/fbtool.py manifest
 		        const manifestP = (async function () {
 		          try {
@@ -966,6 +967,8 @@
 		          await withSlot(function () { return getPart(toCdnUrl(p + pad2(count - 1)) + (fresh ? "?r=" + Date.now() : ""), null, function (c, g) { if (g === 0) chunks = []; chunks.push(c); }); });
 		          let lastLen = 0;
 		          for (let i = 0; i < chunks.length; i++) lastLen += chunks[i].length;
+		          // the last part is shorter than PART: correct the total once, or the counter can never reach it
+		          if (!dl.sized[p]) { dl.sized[p] = 1; dl.want -= PART - lastLen; }
 		          let out;
 		          try { out = new Uint8Array((count - 1) * PART + lastLen); }
 		          catch (e) { dlFail("not enough memory for " + p + " - close other tabs/apps and retry"); throw e; }
@@ -1029,6 +1032,10 @@
 		            return await fetchSplitOnce(p, count, true);
 		          })();
 		          splitCache.set(p, pr);
+		          // hide the box whenever nothing is downloading, including after a lazily fetched file
+		          dl.pending++;
+		          const settled = function () { if (--dl.pending === 0) dlDone(); };
+		          pr.then(settled, settled);
 		          if (LOWMEM && p !== "game.unx") lowGate = pr.then(function () {}, function () {});
 		          pr.catch(function () { if (splitCache.get(p) === pr) splitCache.delete(p); });
 		          return pr;
@@ -1652,11 +1659,11 @@ window.__FB_YYC__ ? "frickbears.wasm" : "runner.wasm",
 
       function manifestFilesMD5()
       {
-        return [ window.__FB_YYC__ ? "b85e1ffe6f9e3eed915a0f12cc3a1e82" : "c8d6752392d57129a8ad0a46de23612c",
-window.__FB_YYC__ ? "cf7ed319937e3d79cdb5a07df127de9b" : "8a63a9bae1c85aa83f3140e38e7d655d",
-window.__FB_YYC__ ? "e3c9c9c19b1a8ffdc726e11c51b9e8ea" : "16032eb2c26cd5a8356d14ebe38c5ac8",
+        return [ window.__FB_YYC__ ? "c5471f681ab80863d2157f4ef7985f51" : "c8d6752392d57129a8ad0a46de23612c",
+window.__FB_YYC__ ? "d54f24beadb0ba44a665a766342198af" : "8a63a9bae1c85aa83f3140e38e7d655d",
+window.__FB_YYC__ ? "fedc77b6c113a41adea3e98785d8eeb8" : "16032eb2c26cd5a8356d14ebe38c5ac8",
 "e8f1e8db8cf996f8715a6f2164c2e44e",
-window.__FB_YYC__ ? "eec14100bcfd4c9eb89046ee760209ac" : "74555623b185e032e2da2d7972d44128",
+window.__FB_YYC__ ? "949e129a2af075fb848c7d02df31f57c" : "74555623b185e032e2da2d7972d44128",
 "42304bea0b48e82905ef34b9097222f1",
 "14be39f9538e1066269dd87b59a00a45",
 "ef13c1a506d03c0e45dbc6e9cec9339c",
@@ -2928,8 +2935,15 @@ document.getElementById("fbStart").addEventListener("click", function () {
 <script>
 /* FB-PATCH-NOTES: optional patch notes + click guide overlay (player can switch the auto-popup off) */
 (function () {
-  var NOTES_VERSION = "2026-12-11b";
+  var NOTES_VERSION = "2026-12-14";
   var NOTES = [
+    { date: "14 Dec 2026", title: "Custom Night, sound and download fixes", items: [
+      "Custom Night: bosses now act on their own, outside their boss fights, and Death Coins work on them. With the Phony Boss filter on, the Phony tile can't be clicked. New boss descriptions.",
+      "Fixed Jack-O-Bonnie and Nightmare Bonnie being silent, and made Molten Freddy louder.",
+      "Easier to hit: Toy Chica cupcakes and the Phony Boss \"Behind you\" and \"Scare Away\" targets.",
+      "Withered Foxy no longer takes longer to disarm when the game lags, and a source of browser slowdown was removed.",
+      "Downloads resume where they stopped, the download counter now finishes, and its box no longer covers the Fight / Heal buttons.",
+      "Fix for shop icons not appearing on some devices."] },
     { date: "11 Dec 2026", title: "Loading and Custom Night fixes", items: [
       "The game now checks every downloaded file against a fingerprint from the server and re-downloads damaged or outdated parts. This should fix many random crashes right after loading, especially on Chromebooks and downloaded copies.",
       "Custom Night: Salvage, Nightmare, Nightmare Freddy/Bonnie/Chica/Foxy, Psycho Foe Fredbear and Phony Boss now actually appear when you give them AI.",

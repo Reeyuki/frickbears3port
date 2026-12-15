@@ -762,7 +762,7 @@ function __fbDiag() {
 
 // which deploy is running: the jsDelivr commit the runner/assets were loaded from ("local" when served directly)
 // stamped at build time by the deploy flow (git describe of the source repo); see CONTEXT.md
-var __FB_BUILD = "93e87919-yyc";
+var __FB_BUILD = "3bbb57df-yyc";
 function __fbDeploy() {
     if (__FB_BUILD.indexOf("__FB_BUILD") < 0) return __FB_BUILD;
     try {
@@ -813,7 +813,12 @@ try {
         }
         fb_crash_report("ENGINE CRASH (wasm)\n" + (__fbCrashState ? "last game state: " + __fbCrashState + "\n" : "") + s.slice(0, 6000) + "\n\n" + fb_crash_env());
     };
-    window.addEventListener("error", function (e) { __fbWasmErr(e.message, e.error); });
+    window.addEventListener("error", function (e) {
+        var m = e.message;
+        // a thrown plain object only says "Uncaught [object Object]": add its contents
+        if (/\[object /.test(m) && e.error) { try { m += " " + JSON.stringify(e.error, Object.getOwnPropertyNames(e.error)).slice(0, 500); } catch (x) {} }
+        __fbWasmErr(m, e.error);
+    });
     window.addEventListener("unhandledrejection", function (e) {
         var r = e.reason, m;
         if (r && r.message) m = r.message;
